@@ -1,0 +1,39 @@
+name: Radar de citações (semanal)
+
+on:
+  schedule:
+    # Toda segunda-feira às 08h47 (horário de Brasília) = 11h47 UTC
+    - cron: "47 11 * * 1"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: radar-citacoes
+  cancel-in-progress: false
+
+jobs:
+  varrer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Varrer a internet e avisar no Slack
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          BRAVE_API_KEY: ${{ secrets.BRAVE_API_KEY }}
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          RADAR_PAINEL_URL: ${{ vars.RADAR_PAINEL_URL }}
+        run: python radar/scan.py
+      - name: Guardar as citações novas
+        run: |
+          git config user.name "radar-de-citacoes"
+          git config user.email "radar-de-citacoes@users.noreply.github.com"
+          git add radar/data/mentions.json
+          git diff --cached --quiet || git commit -m "Radar: varredura de $(date -u +%Y-%m-%d)"
+          git push

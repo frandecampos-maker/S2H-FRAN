@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Radar de citações · Fran de Campos</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1d1d1b;--mute:#6b6a64;--line:#e4e2da;--acc:#2f6b4f;--warn:#b4541a;--pos:#2f6b4f;--chip:#efede6}
+@media (prefers-color-scheme:dark){:root{--bg:#141413;--card:#1e1e1c;--ink:#f0efe9;--mute:#a3a29b;--line:#2f2f2c;--acc:#7cc4a0;--warn:#f0a36b;--pos:#7cc4a0;--chip:#2a2a27}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:1040px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:28px;margin:0 0 4px;letter-spacing:-.01em}
+h2{font-size:17px;margin:32px 0 12px}
+.sub{color:var(--mute);margin:0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:24px 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi b{display:block;font-size:28px;font-variant-numeric:tabular-nums}
+.kpi span{color:var(--mute);font-size:13px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+input,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+input[type=search]{flex:1;min-width:200px}
+button{cursor:pointer}
+button:hover{border-color:var(--mute)}
+.list{display:grid;gap:10px}
+.m{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;gap:6px}
+.m.nova{border-left:4px solid var(--acc)}
+.m a.t{font-weight:600;color:var(--ink);text-decoration:none}
+.m a.t:hover{text-decoration:underline}
+.meta{display:flex;flex-wrap:wrap;gap:6px;font-size:12.5px;color:var(--mute);align-items:center}
+.chip{background:var(--chip);border-radius:99px;padding:2px 9px}
+.chip.at{color:var(--warn)}
+.chip.po{color:var(--pos)}
+.tr{color:var(--mute);font-size:14px;margin:0}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.box p{margin:4px 0}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:500}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.empty{color:var(--mute);padding:24px;text-align:center}
+.lido{font-size:12.5px;padding:3px 8px;margin-left:auto}
+</style>
+</head>
+<body>
+<main>
+  <h1>Radar de citações</h1>
+  <p class="sub">Tudo o que a internet diz sobre Francis de Campos Pereira · Fran de Campos · @frandecampos · studio2high. <span id="upd"></span></p>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div id="pend"></div>
+
+  <h2>Citações</h2>
+  <div class="bar">
+    <input type="search" id="q" placeholder="Buscar por título, site ou trecho">
+    <select id="tipo">
+      <option value="">Todos os tipos</option>
+      <option value="pessoa">Citam você</option>
+      <option value="marca">Citam a studio2high</option>
+      <option value="perfil">Seus perfis e posts</option>
+      <option value="registro">Cadastros de empresa</option>
+    </select>
+    <select id="tom"><option value="">Qualquer tom</option><option>atenção</option><option>positivo</option><option>neutro</option></select>
+    <select id="fonte"><option value="">Todas as fontes</option></select>
+    <label><input type="checkbox" id="naolidas"> só não lidas</label>
+    <button id="todaslidas">Marcar todas como lidas</button>
+  </div>
+  <div class="list" id="list"></div>
+
+  <h2>Histórico de varreduras</h2>
+  <div class="box"><table><thead><tr><th>Data</th><th class="n">Resultados vistos</th><th class="n">Citações novas</th><th class="n">Fontes com erro</th></tr></thead><tbody id="hist"></tbody></table></div>
+
+  <h2>Homônimos ignorados</h2>
+  <div class="box" id="homo"></div>
+</main>
+<script>
+const TIPOS={pessoa:"cita você",marca:"cita a studio2high",perfil:"seu perfil/post",registro:"cadastro de empresa"};
+const LS="radar-lidas";
+let lidas=new Set(JSON.parse(localStorage.getItem(LS)||"[]"));
+let db={mencoes:[],varreduras:[]};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const fmt=d=>{const x=new Date(d);return isNaN(x)?(d||""):x.toLocaleDateString("pt-BR")};
+const safeUrl=u=>/^https?:\/\//i.test(u||"")?u:"#";
+function saveLidas(){localStorage.setItem(LS,JSON.stringify([...lidas]))}
+
+function render(){
+  const ms=db.mencoes, ult=db.varreduras.at(-1);
+  const novasUlt=ult?ms.filter(m=>m.encontrado_em===ult.em).length:0;
+  const k=[["Citações no total",ms.length],["Novas na última varredura",novasUlt],["Citam você",ms.filter(m=>m.tipo==="pessoa").length],["Pedem atenção",ms.filter(m=>m.tom==="atenção").length],["Não lidas",ms.filter(m=>!lidas.has(m.id)).length]];
+  $("#kpis").innerHTML=k.map(([l,v])=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join("");
+  $("#upd").textContent=db.atualizado_em?`Última varredura: ${fmt(db.atualizado_em)}.`:"";
+
+  const q=$("#q").value.toLowerCase(), t=$("#tipo").value, tom=$("#tom").value, f=$("#fonte").value, nl=$("#naolidas").checked;
+  const vis=ms.filter(m=>(!t||m.tipo===t)&&(!tom||m.tom===tom)&&(!f||m.fonte===f)&&(!nl||!lidas.has(m.id))&&(!q||[m.titulo,m.url,m.trecho,m.veiculo].join(" ").toLowerCase().includes(q)));
+  $("#list").innerHTML=vis.length?vis.map(m=>{
+    const nova=!lidas.has(m.id);
+    const tc=m.tom==="atenção"?"at":m.tom==="positivo"?"po":"";
+    let host="";try{host=new URL(m.url).hostname.replace(/^www\./,"")}catch(e){}
+    return `<article class="m ${nova?"nova":""}">
+      <a class="t" href="${esc(safeUrl(m.url))}" target="_blank" rel="noopener noreferrer">${esc(m.titulo||m.url)}</a>
+      ${m.trecho?`<p class="tr">${esc(m.trecho)}</p>`:""}
+      <div class="meta"><span class="chip">${esc(TIPOS[m.tipo]||m.tipo)}</span><span class="chip ${tc}">${esc(m.tom)}</span><span>${esc(m.veiculo||host)}</span><span>· ${esc(m.fonte)}</span><span>· encontrada em ${fmt(m.encontrado_em)}</span>${m.data?`<span>· publicada ${esc(fmt(m.data))}</span>`:""}
+      <button class="lido" data-id="${esc(m.id)}">${nova?"Marcar como lida":"Marcar como não lida"}</button></div>
+    </article>`}).join(""):`<div class="empty">Nenhuma citação com esses filtros.</div>`;
+
+  $("#hist").innerHTML=[...db.varreduras].reverse().map(v=>`<tr><td>${fmt(v.em)}</td><td class="n">${v.resultados_vistos}</td><td class="n">${v.novas}</td><td class="n">${(v.erros||[]).length}</td></tr>`).join("");
+  $("#homo").innerHTML=(db.homonimos||[]).length?"<p>Pessoas com nome parecido que o robô descarta:</p>"+db.homonimos.map(h=>`<p>· ${esc(h)}</p>`).join(""):"<p>Nenhum.</p>";
+  $("#pend").innerHTML=(db.pendencias||[]).map(p=>`<div class="box" style="border-left:4px solid var(--warn);margin-bottom:10px"><p><b>Para você conferir:</b> <a href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener noreferrer">${esc(p.titulo)}</a></p><p class="tr">${esc(p.obs)}</p></div>`).join("");
+}
+
+document.addEventListener("click",e=>{
+  const b=e.target.closest(".lido");
+  if(b){const id=b.dataset.id;lidas.has(id)?lidas.delete(id):lidas.add(id);saveLidas();render()}
+});
+$("#todaslidas").onclick=()=>{db.mencoes.forEach(m=>lidas.add(m.id));saveLidas();render()};
+["#q","#tipo","#tom","#fonte","#naolidas"].forEach(s=>$(s).addEventListener("input",render));
+
+fetch("data/mentions.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{
+  db=d;
+  const fontes=[...new Set(d.mencoes.map(m=>m.fonte))].sort();
+  $("#fonte").innerHTML+=fontes.map(f=>`<option>${esc(f)}</option>`).join("");
+  render();
+}).catch(()=>{$("#list").innerHTML=`<div class="empty">Não consegui carregar data/mentions.json. Abra o painel pelo GitHub Pages ou rode <code>python3 -m http.server</code> dentro da pasta radar.</div>`});
+</script>
+</body>
+</html>
