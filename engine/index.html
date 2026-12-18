@@ -7,13 +7,14 @@
 <meta name="claude:search" content="Hub de conteúdo com um time de agentes de IA (estrategista, roteirista, ganchos, revisor, carrossel, multiplicador, editor e planejador) que trabalham para várias contas de Instagram. Cada conta tem um cérebro com voz, público e regras, e o hub reúne calendário, biblioteca de conteúdos e números. Visual rosa neon com preto e creme, nome gigante, foto em preto e branco, títulos condensados em caixa alta, cartões de vidro e stickers, parecido com um site de creator ou um painel de produtividade.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:ital,wght@0,400;0,700;0,800;0,900;1,400;1,700&family=Work+Sans:wght@900&family=Caveat&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:ital,wght@0,400;0,700;0,800;0,900;1,400;1,700&family=Work+Sans:wght@900&display=swap">
 <style>
 :root{color-scheme:light;
   --pink:#FF8AF0;--mag:#FF05ED;--cream:#FFF3C1;--ink:#000;--lime:#DDFD03;--blush:#FFE4F7;--lilac:#B45FC0;
   --soft:rgba(0,0,0,.72);--mute:rgba(0,0,0,.58);--line:#000;--hair:rgba(0,0,0,.18);
   --glass:rgba(255,255,255,.34);--glass2:rgba(255,255,255,.55);--r:6px;
-  --cond:"Roboto Condensed","Arial Narrow",Arial,sans-serif;--disp:"Work Sans","Helvetica Neue",Arial,sans-serif;--script:"Caveat","Segoe Script",cursive}
+  --cond:"Roboto Condensed","Arial Narrow",Arial,sans-serif;--disp:"Work Sans","Helvetica Neue",Arial,sans-serif;--script:"Actright","Segoe Script",cursive}
+@font-face{font-family:"Actright";src:url("assets/actright.otf") format("opentype");font-display:swap}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;color:var(--ink);background:var(--pink);font:17px/1.5 var(--cond);overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -34,7 +35,7 @@ nav a{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none;p
 nav a:last-child{border-bottom:0}
 nav a svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.7}
 nav a:hover{color:var(--pink)}
-nav a[aria-current=page]{color:var(--pink);font-style:italic}
+nav a[aria-current=page]{color:var(--pink);font-family:var(--script);font-weight:400;font-size:26px}
 nav a img.spin{width:24px;height:auto;flex:none;animation:spin 9s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){nav a img.spin,.ticker div{animation:none}}
@@ -65,7 +66,8 @@ main{display:flex;flex-direction:column;gap:26px;padding-bottom:40px}
 .chip .dot{width:24px;height:24px;border:1px solid #000}
 .dot{width:10px;height:10px;border-radius:50%;flex:none}
 h1{font:800 clamp(40px,5.4vw,68px)/.95 var(--cond);letter-spacing:-.02em;margin:0;text-transform:uppercase}
-h1 em,h2 em,.big em{font-family:var(--script);font-weight:400;font-style:normal;text-transform:none;letter-spacing:0;font-size:1.12em}
+h1 em,h2 em,.big em{font-family:var(--script);font-weight:400;font-style:normal;text-transform:none;letter-spacing:0;font-size:1.08em}
+.areas i{font-family:var(--script);font-style:normal;font-size:1.2em}
 h2{font:800 30px/1 var(--cond);letter-spacing:-.01em;margin:0;text-transform:uppercase}
 h3{font-size:18px;font-weight:700;margin:0}
 p{margin:0}
@@ -227,6 +229,7 @@ details.dr .body{padding:0 8px 16px}
   .out{position:static}
 }
 @media(max-width:600px){.hd{padding-right:0;min-height:0}.hd .stk{display:none}.flow .stk{width:70px;top:-30px}.hp .hv{right:-8px}.hp .st{right:-8px}}
+@media(max-width:860px){nav a[aria-current=page]{font-size:17px;line-height:1}}
 </style>
 </head>
 <body>
@@ -495,7 +498,7 @@ function vHoje(){
   ${S.loaded&&!S.contas.length?vazioContas():''}
   <div class="grid g2">
     <section class="glass panel grid"><h2>precisa de <em>você</em></h2>${rev.length?`<div class="list">${rev.map(itemRow).join('')}</div>`:`<p class="muted">Nada esperando revisão. Quando um agente salvar algo como "revisar", aparece aqui.</p>`}</section>
-    <section class="glass panel grid"><h2>próximos <em>7 dias</em></h2>${prox.length?`<div class="list">${prox.map(itemRow).join('')}</div>`:`<p class="muted">Nada no calendário para esta semana. Peça ao Planejador para montar o mês.</p>`}</section>
+    <section class="glass panel grid"><h2>próximos 7 <em>dias</em></h2>${prox.length?`<div class="list">${prox.map(itemRow).join('')}</div>`:`<p class="muted">Nada no calendário para esta semana. Peça ao Planejador para montar o mês.</p>`}</section>
   </div>
   ${cs.length?`<section class="grid g4">${cs.map(accCard).join('')}</section>`:''}`;
 }
@@ -626,7 +629,7 @@ function vCal(){
   const first=new Date(y,mo-1,1),start=new Date(y,mo-1,1-((first.getDay()+6)%7));
   const its=itensDa().filter(i=>i.data);const t=hoje();
   const days=Array.from({length:42},(_,i)=>{const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i);return d});
-  const mn=first.toLocaleDateString('pt-BR',{month:'long'}),mesNome=mn+' <em>'+y+'</em>';
+  const mn=first.toLocaleDateString('pt-BR',{month:'long'}),mesNome='<em>'+mn+'</em> '+y;
   const semData=itensDa().filter(i=>!i.data&&i.status!=='publicado').slice(0,12);
   return `<div class="top">${contaChips()}</div>
   <section class="glass panel grid">
