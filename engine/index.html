@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>S2H Engine</title>
-<meta name="claude:search" content="Hub de conteúdo com um time de agentes de IA (estrategista, roteirista, ganchos, revisor, carrossel, multiplicador, editor e planejador) que trabalham para várias contas de Instagram. Cada conta tem um cérebro com voz, público e regras, e o hub reúne calendário, biblioteca de conteúdos e números. Visual de vidro fosco sobre fundo preto com brilhos em rosa choque e violeta, títulos em Helvetica minúscula, parecido com um painel de produtividade ou um gerenciador de redes sociais.">
+<meta name="claude:search" content="Hub de conteúdo com um time de agentes de IA (estrategista, roteirista, ganchos, revisor, carrossel, multiplicador, editor e planejador) que trabalham para várias contas de Instagram. Cada conta tem um cérebro com voz, público e regras, e o hub reúne calendário, biblioteca de conteúdos e números. Visual de vidro fosco sobre fundo preto com brilhos em rosa choque e violeta, stickers de marca girados nos cantos, selo de cera 3D e ícones laqueados, títulos em Helvetica minúscula, parecido com um painel de produtividade ou um gerenciador de redes sociais.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400;0,500;0,700;1,700&family=Archivo+Narrow:wght@700&family=Courier+Prime&display=swap">
@@ -193,6 +193,25 @@ details.dr .body{padding:0 16px 16px}
 .chart div span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:12px;white-space:nowrap;color:var(--soft);padding-bottom:4px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#fff;color:#000;font-weight:700;padding:11px 20px;border-radius:999px;z-index:30;display:none;box-shadow:0 10px 40px rgba(255,4,237,.45)}
 .toast.on{display:block}
+.stk{position:absolute;z-index:3;display:block;transition:transform .25s ease}
+.stk img{display:block;width:100%;height:auto;filter:drop-shadow(0 12px 18px rgba(0,0,0,.45))}
+.stk:hover{transform:rotate(0deg) scale(1.07)!important}
+@media(prefers-reduced-motion:reduce){.stk{transition:none}}
+.hero .stk{top:22px;right:24px;width:clamp(120px,15vw,200px);transform:rotate(7deg)}
+.hero>div:first-child{padding-right:clamp(0px,16vw,210px)}
+.flow{position:relative}
+.flow .stk{bottom:-34px;right:-10px;width:110px;transform:rotate(-8deg)}
+.hd{position:relative;flex:1;min-height:104px;padding-right:clamp(0px,14vw,190px)}
+.hd .stk{right:4px;top:-8px;width:clamp(100px,11vw,150px);transform:rotate(6deg)}
+.polaroid{margin:4px auto 0;width:118px;transform:rotate(-6deg);transition:transform .25s}
+.polaroid:hover{transform:rotate(0)}
+.polaroid img{display:block;width:100%;filter:drop-shadow(0 10px 16px rgba(0,0,0,.5))}
+.out .empty-out img{width:110px;filter:drop-shadow(0 0 22px rgba(255,4,237,.5))}
+.ic{background:radial-gradient(circle at 30% 22%,#fff 0,#FF8AF0 20%,#FF04ED 52%,#a1007e 100%)!important;box-shadow:inset -5px -7px 12px rgba(90,0,70,.55),inset 3px 4px 7px rgba(255,255,255,.55),0 12px 24px rgba(255,4,237,.45)!important}
+.ic svg *{stroke:#fff!important}.ic svg [fill="#fff"]{fill:#fff!important}
+.ic svg{filter:drop-shadow(0 2px 0 rgba(110,0,85,.7))}
+@media(max-width:860px){.polaroid{display:none}}
+@media(max-width:600px){.hd{padding-right:0}.hd .stk{display:none}.hero .stk{display:none}.hero>div:first-child{padding-right:0}.flow .stk{width:76px;bottom:-24px;right:-4px}.hd{min-height:0}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .confirm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}
 @media(max-width:860px){
@@ -221,6 +240,7 @@ details.dr .body{padding:0 16px 16px}
     <div class="side-end">
       <claude-share></claude-share>
       <claude-people></claude-people>
+      <div class="polaroid" aria-hidden="true"><img src="assets/el-polaroid.webp" alt=""></div>
       <p class="mode" id="mode">Conectando aos dados…</p>
     </div>
   </aside>
@@ -410,6 +430,8 @@ function novoItem(o){const id=uid();const now=new Date().toISOString();const it=
 
 /* ---------- desenho ---------- */
 const STAR='M50 0 C53 38 62 47 100 50 C62 53 53 62 50 100 C47 62 38 53 0 50 C38 47 47 38 50 0Z';
+const STK=(n,alt)=>`<span class="stk"><img src="assets/${n}.webp" alt="${alt||''}"></span>`;
+const AG_STK={estrategista:'st-workflow',cacador:'st-diario',roteirista:'st-bora',ganchos:'st-cute',revisor:'st-cute',carrossel:'st-coolgirl',multiplicador:'st-bora',editor:'st-workflow',planejador:'st-workflow'};
 const NAVIC={hoje:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',time:'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M15.5 14.3c3 .2 5.5 2.3 5.5 5.7"/>',cerebro:'<path d="M12 3c.6 4.6 3.4 7.4 8 8-4.6.6-7.4 3.4-8 8-.6-4.6-3.4-7.4-8-8 4.6-.6 7.4-3.4 8-8z"/>',calendario:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>',conteudos:'<rect x="4" y="4" width="16" height="6" rx="2"/><rect x="4" y="14" width="16" height="6" rx="2"/>',numeros:'<path d="M5 20V12M12 20V5M19 20v-7"/>',contas:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>'};
 const ROUTES=[['hoje','Hoje'],['time','Time'],['cerebro','Cérebro'],['calendario','Calendário'],['conteudos','Conteúdos'],['numeros','Números'],['contas','Contas']];
 const route=()=>{const h=location.hash.slice(1);return h&&(ROUTES.some(r=>r[0]===h)||AGENTES.some(a=>a.id===h))?h:'hoje'};
@@ -447,6 +469,7 @@ function vHoje(){
   const QUICK=['roteirista','ganchos','carrossel','revisor','planejador'];
   return `<div class="top">${contaChips()}</div>
   <section class="glass hero">
+    ${STK('st-coolgirl')}
     <div><p class="kicker">${esc(dia)}</p><h1 class="big">${esc(saud())}, <em>fran</em></h1><p class="sub">Qual é a ideia de hoje? Escreve do seu jeito: o Roteirista já lê o cérebro da conta.</p></div>
     <form id="ideaForm" class="idea">
       <label for="ideaTxt" class="sr">Sua ideia</label>
@@ -462,7 +485,7 @@ function vHoje(){
   <section class="grid"><h2>ou chama alguém do <em>time</em></h2>
     <div class="quick">${QUICK.map(id=>{const a=AGENTES.find(x=>x.id===id);return `<a class="glass qa" href="#${id}"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">${ICON[id]}</svg></span><b>${esc(a.nome)}</b><span>${esc(a.papel)}</span></a>`}).join('')}</div>
   </section>
-  <section class="glass panel grid"><div class="top"><h2>seu <em>fluxo</em></h2><span class="muted">toque numa etapa para ver os conteúdos</span></div>
+  <section class="glass panel grid flow">${STK('3d-selo')}<div class="top"><h2>seu <em>fluxo</em></h2><span class="muted">toque numa etapa para ver os conteúdos</span></div>
     <div class="pipe">${STATUS.map(([s,n])=>`<button class="stage ${s==='revisar'&&cnt[s]?'hot':''}" data-go-status="${s}"><b>${cnt[s]}</b><span>${n.toLowerCase()}</span></button>`).join('')}</div>
   </section>
   ${S.loaded&&!S.contas.length?vazioContas():''}
@@ -484,7 +507,7 @@ function itemRow(i){
 }
 
 function vTime(){
-  return `<div class="top"><div><h1>seu <em>time</em></h1><p class="sub" style="margin-top:8px">Cada agente lê o cérebro da conta antes de trabalhar. Nada sai sem o seu sim.</p></div></div>
+  return `<div class="top"><div class="hd">${STK('st-cute')}<h1>seu <em>time</em></h1><p class="sub" style="margin-top:8px">Cada agente lê o cérebro da conta antes de trabalhar. Nada sai sem o seu sim.</p></div></div>
   <section class="agents">${AGENTES.map(a=>`<a class="glass agent" href="#${a.id}"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">${ICON[a.id]}</svg></span><h3>${esc(a.nome)}</h3><p>${esc(a.papel)}</p><span class="muted">${S.itens.filter(i=>i.agente===a.id).length} entregas salvas</span></a>`).join('')}</section>`;
 }
 
@@ -498,7 +521,7 @@ function campo(a,c,d){
 }
 function vAgente(a){
   const d=agDraft(a),c=conta(d.conta);
-  return `<div><a href="#time" class="back">← time</a><div class="aghead"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">${ICON[a.id]}</svg></span><div><h1>${esc(a.nome)}</h1><p class="sub">${esc(a.papel)}</p></div></div></div>
+  return `<div class="hd">${STK(AG_STK[a.id])}<a href="#time" class="back">← time</a><div class="aghead"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">${ICON[a.id]}</svg></span><div><h1>${esc(a.nome)}</h1><p class="sub">${esc(a.papel)}</p></div></div></div>
   ${S.contas.length?'':vazioContas()}
   <div class="work">
     <form class="glass panel form" id="agForm" data-ag="${a.id}">
@@ -515,7 +538,7 @@ function vAgente(a){
 }
 function fillOut(a){
   const o=S.outs[a.id],box=$('#out');if(!box)return;
-  if(!o){box.innerHTML=`<div class="empty-out"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="${STAR}" fill="#FF04ED"/></svg><p class="step" style="justify-content:center"><i>3</i>a entrega</p><p>O resultado aparece aqui. Depois você salva em conteúdos, copia ou manda para outro agente continuar.</p></div>`;return}
+  if(!o){box.innerHTML=`<div class="empty-out"><img src="assets/pc-borboleta.webp" alt=""><p class="step" style="justify-content:center"><i>3</i>a entrega</p><p>O resultado aparece aqui. Depois você salva em conteúdos, copia ou manda para outro agente continuar.</p></div>`;return}
   if(o.running&&!o.text){box.innerHTML=`<div class="think"><i></i>Pensando… ${a.id==='planejador'?'(montar um mês leva um tempinho)':''}</div>`;return}
   if(a.json&&Array.isArray(o.posts)){
     box.innerHTML=`<h2>${o.posts.length} posts para ${esc(conta(o.conta)?.nome||'')}</h2><div class="list" style="gap:6px">${o.posts.map(p=>`<div style="border-bottom:1px solid var(--gl);padding:8px 0"><b>${esc(fmtD(p.data))}</b> · ${esc(p.formato||'')} ${p.serie?'· '+esc(p.serie):''}<br>${esc(p.titulo)}<br><span class="muted">${esc(p.ideia||'')}</span></div>`).join('')}</div>
@@ -627,7 +650,7 @@ function vConteudos(){
   const l=filtrados();
   return `<div class="top">${contaChips()}</div>
   <section class="glass panel grid">
-    <div class="top"><h1>tudo que <em>saiu</em></h1><button class="solid" id="newItem" ${S.contas.length?'':'disabled'}>Novo conteúdo</button></div>
+    <div class="top"><div class="hd">${STK('st-diario')}<h1>tudo que <em>saiu</em></h1></div><button class="solid" id="newItem" ${S.contas.length?'':'disabled'}>Novo conteúdo</button></div>
     <div class="row2">
       <div><label for="fq">Buscar</label><input id="fq" type="search" value="${esc(S.f.q)}" placeholder="título ou texto"></div>
       <div><label for="ft">Tipo</label><select id="ft"><option value="">Todos</option>${Object.entries(TIPOS).map(([k,v])=>`<option value="${k}" ${S.f.tipo===k?'selected':''}>${v}</option>`).join('')}</select></div>
