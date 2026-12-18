@@ -12,7 +12,7 @@
 :root{color-scheme:light;
   --pink:#FF8AF0;--mag:#FF05ED;--cream:#FFF3C1;--ink:#000;--lime:#DDFD03;--blush:#FFE4F7;--lilac:#B45FC0;
   --soft:rgba(0,0,0,.72);--mute:rgba(0,0,0,.58);--line:#000;--hair:rgba(0,0,0,.18);
-  --glass:rgba(255,255,255,.34);--glass2:rgba(255,255,255,.55);--r:22px;
+  --glass:rgba(255,255,255,.34);--glass2:rgba(255,255,255,.55);--r:6px;
   --cond:"Roboto Condensed","Arial Narrow",Arial,sans-serif;--disp:"Work Sans","Helvetica Neue",Arial,sans-serif;--script:"Caveat","Segoe Script",cursive}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -42,7 +42,7 @@ nav a img.spin{width:24px;height:auto;flex:none;animation:spin 9s linear infinit
 .mode{font-size:13px;line-height:1.4;color:rgba(255,255,255,.7);display:flex;gap:8px}
 .mode::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--pink);flex:none;margin-top:5px}
 select,input,textarea,button{font:inherit;color:inherit}
-input,select,textarea{font-size:16px;width:100%;background:rgba(255,255,255,.6);border:1px solid #000;border-radius:12px;padding:11px 14px;color:#000;min-height:48px}
+input,select,textarea{font-size:16px;width:100%;background:rgba(255,255,255,.6);border:1px solid #000;border-radius:4px;padding:11px 14px;color:#000;min-height:48px}
 input:focus,select:focus,textarea:focus{outline:none;background:#fff;box-shadow:4px 4px 0 #000}
 textarea{resize:vertical;min-height:110px;line-height:1.5}
 input::placeholder,textarea::placeholder{color:rgba(0,0,0,.45)}
@@ -59,7 +59,7 @@ button:disabled:hover{background:var(--cream);color:#000}
 main{display:flex;flex-direction:column;gap:26px;padding-bottom:40px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:4px;scrollbar-width:none;max-width:100%}
-.chip{flex:none;display:inline-flex;align-items:center;gap:8px;padding:6px 16px 6px 7px;border-radius:999px;border:1px solid #000;background:var(--glass);color:#000;font-size:15px;min-height:42px;cursor:pointer;text-transform:lowercase;letter-spacing:0;font-weight:400}
+.chip{flex:none;display:inline-flex;align-items:center;gap:8px;padding:6px 16px 6px 7px;border-radius:4px;border:1px solid #000;background:var(--glass);color:#000;font-size:15px;min-height:42px;cursor:pointer;text-transform:lowercase;letter-spacing:0;font-weight:400}
 .chip:hover{background:#fff;color:#000}
 .chip[aria-pressed=true]{background:#000;color:var(--pink);font-weight:700}
 .chip .dot{width:24px;height:24px;border:1px solid #000}
@@ -78,10 +78,10 @@ p{margin:0}
 .g4{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
 .lab{display:flex;gap:16px;font-size:14px;letter-spacing:.12em;text-transform:uppercase;align-items:center}
 .lab b{font-weight:700}
-.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,32%);gap:0;padding-right:16px;align-items:stretch;border-bottom:1px solid #000;padding-bottom:26px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding-right:16px;align-items:stretch;border-bottom:1px solid #000;padding-bottom:26px}
 .hl{display:flex;flex-direction:column;justify-content:space-between;gap:18px;padding-right:20px;position:relative;z-index:2}
 .hello{font:700 clamp(22px,2.6vw,34px)/1 var(--cond);text-transform:uppercase;font-style:italic;margin-top:10px}
-.fran{font:900 clamp(96px,17vw,250px)/.8 var(--disp);letter-spacing:-.085em;margin:0 0 0 -.05em;text-transform:none;white-space:nowrap}
+.fran{font:900 clamp(64px,11.5vw,190px)/.82 var(--disp);letter-spacing:-.07em;margin:14px 0 0 -.04em;text-transform:none}
 .areas{list-style:none;margin:0;padding:0;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 18px;font-size:clamp(16px,1.6vw,22px)}
 .founder{display:flex;align-items:center;gap:14px;font:700 italic clamp(18px,2vw,26px)/1 var(--cond);text-transform:uppercase}
 .founder img{width:clamp(100px,12vw,170px);height:auto}
@@ -123,7 +123,7 @@ p{margin:0}
 .acc:hover{background:var(--glass2);color:#000}
 .acc .h{display:flex;gap:12px;align-items:center}
 .av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#000;flex:none;border:1px solid #000}
-.bar{height:8px;border-radius:9px;background:rgba(0,0,0,.12);overflow:hidden;border:1px solid #000}
+.bar{height:8px;border-radius:2px;background:rgba(0,0,0,.12);overflow:hidden;border:1px solid #000}
 .bar i{display:block;height:100%;background:#000}
 .list{display:flex;flex-direction:column;border-top:1px solid #000}
 .it{display:flex;gap:12px;align-items:flex-start;padding:14px 4px;border:0;border-bottom:1px solid #000;background:transparent;cursor:pointer;text-align:start;color:#000;width:100%;min-height:auto;text-transform:none;letter-spacing:0;font-weight:400}
@@ -175,13 +175,13 @@ details.dr summary small{color:var(--mute);font-weight:400;font-size:14px;text-t
 details.dr .body{padding:0 8px 16px}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .cal .wd{font-size:14px;text-transform:uppercase;letter-spacing:.1em;padding:0 6px}
-.day{min-height:112px;border-radius:12px;background:rgba(255,255,255,.3);border:1px solid rgba(0,0,0,.35);padding:7px;display:flex;flex-direction:column;gap:4px}
+.day{min-height:112px;border-radius:4px;background:rgba(255,255,255,.3);border:1px solid rgba(0,0,0,.35);padding:7px;display:flex;flex-direction:column;gap:4px}
 .day.out{opacity:.4}
 .day.today{background:#000;color:#fff;border-color:#000}
 .day.today .n{color:var(--pink);font-weight:700}
 .day.over{background:var(--cream)}
 .day .n{font-size:14px}
-.pc{font-size:13px;line-height:1.25;padding:5px 7px;border-radius:7px;background:var(--cream);color:#000;cursor:grab;border:1px solid #000;text-align:start;min-height:auto;display:flex;gap:5px;align-items:center;width:100%;text-transform:none;letter-spacing:0;font-weight:400}
+.pc{font-size:13px;line-height:1.25;padding:5px 7px;border-radius:3px;background:var(--cream);color:#000;cursor:grab;border:1px solid #000;text-align:start;min-height:auto;display:flex;gap:5px;align-items:center;width:100%;text-transform:none;letter-spacing:0;font-weight:400}
 .pc:hover{background:#fff;color:#000}
 .pc .dot{width:8px;height:8px;border:1px solid #000}
 .pc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -195,7 +195,7 @@ details.dr .body{padding:0 8px 16px}
 .row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px}
 .note{padding:10px 14px;background:var(--cream);border:1px solid #000;font-size:15px}
 .empty{padding:32px;text-align:center;display:grid;gap:12px;justify-items:center}
-.stat{padding:16px;border:1px solid #000;border-radius:16px;background:rgba(255,255,255,.3)}
+.stat{padding:16px;border:1px solid #000;border-radius:4px;background:rgba(255,255,255,.3)}
 .stat b{display:block;font:800 46px/1 var(--cond)}
 .stat span{font-size:14px;color:var(--soft)}
 .chart{display:flex;align-items:flex-end;gap:8px;height:150px;padding-top:20px;border-bottom:1px solid #000}
@@ -221,7 +221,7 @@ details.dr .body{padding:0 8px 16px}
   .brand small,.side-end .mode{display:none}
   .brand img{width:140px}
   .side-end{margin:0;flex-direction:row;align-items:center}
-  nav{position:fixed;left:10px;right:10px;bottom:10px;z-index:15;flex-direction:row;gap:2px;overflow-x:auto;scrollbar-width:none;padding:6px;border-radius:20px;background:#000;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  nav{position:fixed;left:10px;right:10px;bottom:10px;z-index:15;flex-direction:row;gap:2px;overflow-x:auto;scrollbar-width:none;padding:6px;border-radius:6px;background:#000;box-shadow:0 10px 30px rgba(0,0,0,.35)}
   nav a{flex:1 0 auto;flex-direction:column;gap:3px;font-size:12px;padding:6px 10px;min-height:52px;justify-content:center;border:0}
   nav a svg,nav a img.spin{width:22px;height:22px}
   .out{position:static}
@@ -469,11 +469,9 @@ function vHoje(){
   return `<div class="top">${contaChips()}</div>
   <section class="hero">
     <div class="hl">
-      <div>${LAB('hoje',esc(dia))}<p class="hello">${esc(saud())},</p><h1 class="fran">Fran.</h1></div>
+      <div>${LAB('hoje',esc(dia))}<h1 class="fran">creative hub</h1></div>
       <ul class="areas"><li>roteiros</li><li><i>ganchos</i></li><li>carrosséis</li><li><i>calendário</i></li></ul>
-      <div class="founder"><span>founder @</span><img src="assets/s2h.webp" alt="studio2high"><span class="ln"></span><span>creative hub</span></div>
     </div>
-    <div class="hp"><img class="photo" src="assets/fran-hero.webp" alt="Fran em preto e branco"><img class="hv" src="assets/higher-vision.webp" alt=""><img class="st" src="assets/estrela.webp" alt=""></div>
   </section>
   <div class="ticker" aria-hidden="true"><div><span>strategy but make it cute ·</span> <span>strategy but make it cute ·</span> <span>strategy but make it cute ·</span> <span>strategy but make it cute ·</span> <span>strategy but make it cute ·</span> <span>strategy but make it cute ·</span> <span>strategy but make it cute ·</span> <span>strategy but make it cute ·</span> <span>strategy but make it cute ·</span> <span>strategy but make it cute ·</span> <span>strategy but make it cute ·</span> <span>strategy but make it cute ·</span> <span>strategy but make it cute ·</span> <span>strategy but make it cute ·</span> <span>strategy but make it cute ·</span> <span>strategy but make it cute ·</span></div></div>
   <section class="grid">${LAB('01','qual é a ideia de hoje?')}
