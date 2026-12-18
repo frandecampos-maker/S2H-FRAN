@@ -230,6 +230,11 @@ details.dr .body{padding:0 8px 16px}
 }
 @media(max-width:600px){.hd{padding-right:0;min-height:0}.hd .stk{display:none}.flow .stk{width:70px;top:-30px}.hp .hv{right:-8px}.hp .st{right:-8px}}
 @media(max-width:860px){nav a[aria-current=page]{font-size:17px;line-height:1}}
+.nrow,.nbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.nbar{border:1px solid #000;padding:8px 12px;background:rgba(255,255,255,.4)}
+.nbar button,.nrow button{min-height:36px;padding:6px 14px}
+.nsel{display:inline-flex;align-items:center;gap:8px;font-size:13px;margin-top:6px;text-transform:lowercase}
+.nsel select{width:auto;min-height:34px;padding:4px 8px;font-size:13px}
 </style>
 </head>
 <body>
@@ -426,7 +431,83 @@ async function del(col,id){
   S[col]=S[col].filter(x=>x.id!==id);localSave();redraw();
 }
 function erroDb(e){toast(e?.code==='quota_exceeded'?'O banco encheu: apague conteúdos antigos.':e?.code==='invalid_argument'?'Você não tem permissão para salvar aqui.':'Não consegui salvar. Tente de novo.')}
-function novoItem(o){const id=uid();const now=new Date().toISOString();const it={conta:o.conta,tipo:o.tipo||'nota',titulo:o.titulo||'Sem título',texto:o.texto||'',agente:o.agente||'',status:o.status||'ideia',data:o.data||'',nota:o.nota||'',criado:now,atualizado:now};put('itens',id,it);return id}
+function novoItem(o){const id=o.id||uid();const now=new Date().toISOString();const it={conta:o.conta,tipo:o.tipo||'nota',titulo:o.titulo||'Sem título',texto:o.texto||'',agente:o.agente||'',status:o.status||'ideia',data:o.data||'',nota:o.nota||'',criado:now,atualizado:now};if(o.notion){it.notion=o.notion;it.nst=o.nst||''}put('itens',id,it);return id}
+
+/* ---------- notion ---------- */
+const NPRE={
+ fdc:{nome:'FRANDECAMPOS/CALENDAR',ds:'35c0f21e-d05e-81e4-99a8-000b66adac18',tit:'Name',data:'Data postagem',st:'Status',fmt:'Tipo',
+  skip:{p:'Tipo',v:['REUNIAO','EVENTO PRESENCIAL','EVENTO ONLINE','TAREFA','MENSAGEM']},
+  inn:{ideia:['NÃO INICIADO','IDEIA','STAND BY'],roteiro:['FAZER ROTEIRO','EM ANDAMENTO','COPY'],revisar:['REVISAR','APROVAR','TRAVADO','CONFIRMAR'],aprovado:['GRAVAR VÍDEO','DESIGN','EDIÇÃO','PUBLICAR','AGENDAR'],agendado:['AGENDADO','CONFIRMADO'],publicado:['PUBLICADO','FEITO']},
+  out:{ideia:'IDEIA',roteiro:'FAZER ROTEIRO',revisar:'REVISAR',aprovado:'AGENDAR',agendado:'AGENDADO',publicado:'PUBLICADO'},
+  fmtOut:{roteiro:'VÍDEO',derivacoes:'VÍDEO',ganchos:'VÍDEO',carrossel:'CARROSSEL'}},
+ s2h:{nome:'[studio2high] Calendário de Conteúdo',ds:'65a1a3ef-28f9-4e80-bb7c-27ddae3a04e8',tit:'post',data:'data de publicação',st:'⭐ status geral',fmt:'formato',
+  inn:{ideia:['ideia'],roteiro:['copy'],aprovado:['design','pronto'],agendado:['agendado'],publicado:['publicado']},
+  out:{ideia:'ideia',roteiro:'copy',revisar:'copy',aprovado:'pronto',agendado:'agendado',publicado:'publicado'},
+  fmtOut:{roteiro:'Vídeo',derivacoes:'Vídeo',ganchos:'Vídeo',carrossel:'Carrossel'}},
+ nb:{nome:'CALENDÁRIO NÃO BOLE',ds:'96e0f21e-d05e-83a6-a7d8-87b6810ddca1',tit:'Name',data:'Data',st:'Status',fmt:'formato',only:{p:'Tipo',v:'Post'},extra:{Tipo:'Post'},
+  inn:{ideia:['não iniciado','stand by'],roteiro:['criar conteúdo','legenda','em andamento'],revisar:['revisar','revisar texto','APROVAR'],aprovado:['selecionar fotos','tirar foto','criar arte','gravar vídeo','editar vídeo','publicar'],agendado:['agendado'],publicado:['feito','publicado','fechada']},
+  out:{ideia:'não iniciado',roteiro:'criar conteúdo',revisar:'revisar',aprovado:'publicar',agendado:'agendado',publicado:'publicado'},
+  fmtOut:{roteiro:'vídeo',derivacoes:'vídeo',ganchos:'vídeo',carrossel:'carrossel'}},
+ orb:{nome:'[ÓRBITA] calendário de conteúdo',ds:'1920f21e-d05e-81da-8729-000b87599bb8',tit:'Name',data:'due date',st:'Status',fmt:'formato',only:{p:'Tipo',v:'Post'},extra:{Tipo:'Post'},
+  inn:{ideia:['não iniciado','stand by'],roteiro:['iniciado','criar conteúdo','em andamento'],aprovado:['gravar vídeo','editar vídeo','criar arte','publicar'],agendado:['agendado'],publicado:['feito','publicado']},
+  out:{ideia:'não iniciado',roteiro:'criar conteúdo',revisar:'em andamento',aprovado:'publicar',agendado:'agendado',publicado:'publicado'},
+  fmtOut:{roteiro:'vídeo',derivacoes:'vídeo',ganchos:'vídeo',carrossel:'carrossel'}}
+};
+const NSV='Notion';let mcp=null;S.nmsg='';S.nbusy=false;const nDone={},nLinking=new Set();
+const npre=c=>c&&NPRE[c.notion];
+const nIn=(P,v)=>{for(const[k,a]of Object.entries(P.inn))if(a.includes(v))return k;return 'ideia'};
+const nUrlOk=u=>typeof u==='string'&&/^https:\/\/(app|www)\.notion\.(com|so)\//.test(u);
+const nPid=u=>(String(u).match(/[0-9a-f]{32}/i)||[''])[0];
+function nGuess(n){n=String(n||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');return /frandecampos|fran de campos/.test(n)?'fdc':/studio ?2 ?high|s2h/.test(n)?'s2h':/nao bole/.test(n)?'nb':/orbita/.test(n)?'orb':''}
+function nErr(e){const c=e?.code;return c==='server_not_connected'?'O Notion não está conectado: ligue em claude.ai → Configurações → Conectores.':c==='needs_reauth'?'Reconecte o Notion em claude.ai → Configurações → Conectores.':(c==='not_in_manifest'||c==='approval_required'||c==='consent_required')?'O hub ainda não tem sua permissão para usar o Notion. Clique em "atualizar do Notion" e permita.':c==='selection_required'?'Você tem mais de um Notion conectado: escolha qual o hub deve usar.':c==='blocked_by_policy'?'O Notion não está disponível para o hub.':c==='server_unavailable'?'O Notion não respondeu agora. Tente de novo em instantes.':c==='tool_error'?'O Notion recusou: '+String(e.message||'').slice(0,140):'Não consegui falar com o Notion agora.'}
+function nPay(r){let p=r?.payload;if(typeof p==='string'){try{p=JSON.parse(p)}catch(_){}}return p}
+function nUrls(r){const t=JSON.stringify(r?.payload??'')+(r?.content||[]).map(b=>b.text||'').join(' ');const seen=[];for(const m of t.matchAll(/https:\/\/(?:app|www)\.notion\.(?:com|so)\/(?:[\w-]+\/)*(?:p\/)?[\w-]*?([0-9a-f]{32})/gi)){const u='https://app.notion.com/p/'+m[1];if(!seen.includes(u))seen.push(u)}return seen}
+async function nCall(tool,input){if(!mcp)throw{code:'capability_disabled'};return mcp.callTool(NSV,tool,input)}
+function nSet(m){S.nmsg=m;const e=$('#nmsg');if(e)e.textContent=m}
+async function nPull(force){
+  if(!mcp||S.nbusy||!S.loaded)return;const mes=S.cal||hoje().slice(0,7);
+  const cs=contasOrd().filter(c=>npre(c)&&(S.conta==='todas'||c.id===S.conta)&&(force||!nDone[c.id+mes]||Date.now()-nDone[c.id+mes]>300000));
+  if(!cs.length)return;S.nbusy=true;nSet('Puxando do Notion…');
+  const[y,m]=mes.split('-').map(Number),ini=mes+'-01',fim=ymd(new Date(y,m,0));let n=0,erro='';
+  for(const c of cs){const P=npre(c);nDone[c.id+mes]=Date.now();
+    try{let cur,rows=[];
+      for(let k=0;k<4;k++){const d={mode:'rows',data_source_url:'collection://'+P.ds,limit:100,filter:{type:'group',operator:'and',filters:[{type:'property',property:P.data,propertyType:'date',operator:'date_is_within',value:{type:'exact',value:{type:'daterange',start_date:ini,end_date:fim}}}]}};if(cur)d.start_cursor=cur;
+        const pay=nPay(await nCall('notion-query-data-sources',{data:d}));rows=rows.concat(pay?.results||[]);if(!pay?.has_more||!pay.next_cursor)break;cur=pay.next_cursor}
+      for(const r of rows){
+        if(!nUrlOk(r.url))continue;if(P.only&&r[P.only.p]&&r[P.only.p]!==P.only.v)continue;if(P.only&&!r[P.only.p]&&P.only.p)continue;if(P.skip&&P.skip.v.includes(r[P.skip.p]))continue;
+        const url='https://app.notion.com/p/'+nPid(r.url),tit=String(r[P.tit]||'Sem título').replace(/\\(.)/g,'$1'),dt=String(r['date:'+P.data+':start']||'').slice(0,10),nst=String(r[P.st]||'');
+        const ex=S.itens.find(i=>i.notion&&nPid(i.notion)===nPid(url))||S.itens.find(i=>!i.notion&&i.conta===c.id&&i.titulo===tit&&i.data===dt);
+        if(ex){const up={};if(ex.titulo!==tit)up.titulo=tit;if(ex.data!==dt)up.data=dt;if(ex.nst!==nst){up.nst=nst;up.status=nIn(P,nst)}if(!ex.notion)up.notion=url;if(Object.keys(up).length){up.atualizado=new Date().toISOString();patch('itens',ex.id,up)}}
+        else{novoItem({id:'n-'+nPid(url),conta:c.id,tipo:/carross/i.test(r[P.fmt]||'')?'carrossel':'post',titulo:tit,data:dt,status:nIn(P,nst),notion:url,nst,texto:''});n++}
+      }
+      nDone[c.id+mes]=Date.now();
+    }catch(e){erro=nErr(e);break}
+  }
+  S.nbusy=false;nSet(erro||('Notion atualizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+(n?' · '+n+' novos':'')));
+}
+function nProps(P,it,withTitle){const o={};if(withTitle)o[P.tit]=it.titulo;if(it.data){o['date:'+P.data+':start']=it.data;o['date:'+P.data+':is_datetime']=0}else o['date:'+P.data+':start']=null;o[P.st]=P.out[it.status]||P.out.ideia;return o}
+async function nCreate(ids){
+  const its=ids.map(id=>S.itens.find(i=>i.id===id)).filter(i=>i&&!i.notion&&!nLinking.has(i.id));if(!its.length||!mcp)return;
+  const c=conta(its[0].conta),P=npre(c);if(!P)return;its.forEach(i=>nLinking.add(i.id));
+  try{
+    const pages=its.map(i=>{const pr={...nProps(P,i,true),...(P.extra||{})};const f=P.fmtOut?.[i.tipo];if(f)pr[P.fmt]=f;return {properties:pr,content:i.texto||''}});
+    const r=await nCall('notion-create-pages',{parent:{type:'data_source_id',data_source_id:P.ds},pages,allow_async:false});
+    const us=nUrls(r);if(us.length===its.length){its.forEach((i,k)=>patch('itens',i.id,{notion:us[k],nst:P.out[i.status]||''}))}
+    toast(its.length>1?its.length+' posts criados no Notion':'Criado no Notion');
+  }catch(e){toast(nErr(e))}finally{its.forEach(i=>nLinking.delete(i.id))}
+}
+async function nUpdate(it,changed){
+  const c=conta(it.conta),P=npre(c);if(!P||!it.notion||!mcp)return;
+  const pr={};const all=nProps(P,it,true);if(changed.titulo)pr[P.tit]=all[P.tit];if(changed.data){pr['date:'+P.data+':start']=all['date:'+P.data+':start'];if(it.data)pr['date:'+P.data+':is_datetime']=0}if(changed.status)pr[P.st]=all[P.st];
+  if(!Object.keys(pr).length)return;
+  try{await nCall('notion-update-page',{page_id:nPid(it.notion),command:'update_properties',properties:pr});if(changed.status)patch('itens',it.id,{nst:all[P.st]})}catch(e){toast(nErr(e))}
+}
+async function nSendText(it){
+  if(!it.notion){await nCreate([it.id]);return}
+  if(!it.texto?.trim()){toast('O texto está vazio');return}
+  try{await nCall('notion-update-page',{page_id:nPid(it.notion),command:'insert_content',content:'---\n'+it.texto,position:{type:'end'}});toast('Texto enviado para a página no Notion')}catch(e){toast(nErr(e))}
+}
+function nAuto(ids,k=0){if(!mcp)return;const its=ids.map(id=>S.itens.find(i=>i.id===id)).filter(Boolean);if(its.length<ids.length&&k<12){setTimeout(()=>nAuto(ids,k+1),300);return}if(!its.length||!npre(conta(its[0].conta)))return;nCreate(its.map(i=>i.id))}
 
 /* ---------- desenho ---------- */
 const STAR='M50 0 C53 38 62 47 100 50 C62 53 53 62 50 100 C47 62 38 53 0 50 C38 47 47 38 50 0Z';
@@ -635,17 +716,18 @@ function vCal(){
   <section class="glass panel grid">
     <div class="top"><h1>${mesNome}</h1><div class="acts"><button id="calPrev" aria-label="Mês anterior">←</button><button id="calHoje">Hoje</button><button id="calNext" aria-label="Próximo mês">→</button><a href="#planejador"><button class="solid">Planejar o mês</button></a></div></div>
     <p class="muted">Arraste um post para outro dia para mudar a data. Clique para abrir.</p>
+    ${contasOrd().some(c=>npre(c))?`<div class="nbar"><button id="nPull">atualizar do Notion</button><span class="muted" id="nmsg">${esc(S.nmsg||(mcp?'':'O Notion conecta quando o hub está aberto no claude.ai.'))}</span></div>`:''}
     <div class="cal">${['seg','ter','qua','qui','sex','sáb','dom'].map(d=>`<div class="wd">${d}</div>`).join('')}
     ${days.map(d=>{const k=ymd(d),di=its.filter(i=>i.data===k);return `<div class="day ${d.getMonth()!==mo-1?'out':''} ${k===t?'today':''}" data-day="${k}"><span class="n">${d.getDate()}</span>${di.map(i=>`<button class="pc" draggable="true" data-item="${esc(i.id)}" title="${esc(i.titulo)}"><span class="dot" style="background:${esc(conta(i.conta)?.cor||'#888')}"></span><span>${esc(i.titulo)}</span></button>`).join('')}</div>`}).join('')}</div>
   </section>
   ${semData.length?`<section class="glass panel grid"><h2>sem <em>data</em></h2><p class="muted">Arraste para um dia do calendário.</p><div class="chips" style="flex-wrap:wrap">${semData.map(i=>`<button class="pc" style="width:auto" draggable="true" data-item="${esc(i.id)}"><span class="dot" style="background:${esc(conta(i.conta)?.cor||'#888')}"></span><span style="display:inline">${esc(i.titulo)}</span></button>`).join('')}</div></section>`:''}`;
 }
-function bindCal(){
+function bindCal(){setTimeout(()=>nPull(false),50);
   document.querySelectorAll('.pc').forEach(p=>p.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',p.dataset.item)}));
   document.querySelectorAll('.day').forEach(d=>{
     d.addEventListener('dragover',e=>{e.preventDefault();d.classList.add('over')});
     d.addEventListener('dragleave',()=>d.classList.remove('over'));
-    d.addEventListener('drop',e=>{e.preventDefault();d.classList.remove('over');const id=e.dataTransfer.getData('text/plain');const it=S.itens.find(i=>i.id===id);if(it&&it.data!==d.dataset.day){patch('itens',id,{data:d.dataset.day,atualizado:new Date().toISOString()});toast('Movido para '+fmtD(d.dataset.day))}});
+    d.addEventListener('drop',e=>{e.preventDefault();d.classList.remove('over');const id=e.dataTransfer.getData('text/plain');const it=S.itens.find(i=>i.id===id);if(it&&it.data!==d.dataset.day){if(it.notion)nUpdate({...it,data:d.dataset.day},{data:1});patch('itens',id,{data:d.dataset.day,atualizado:new Date().toISOString()});toast('Movido para '+fmtD(d.dataset.day))}});
   });
 }
 
@@ -683,6 +765,7 @@ function openItem(id){
   <div><label for="i-nota">Notas de aprovação</label><input id="i-nota" value="${esc(i.nota)}" placeholder="Ex.: trocar o gancho, Kau aprovou a campanha"></div>
   <div class="acts"><button class="solid" id="saveItem" data-id="${esc(i.id)}">Salvar</button><button id="copyItem">Copiar texto</button>
   <select id="itemTo" aria-label="Mandar para agente" style="width:auto"><option value="">Mandar para…</option>${AGENTES.filter(x=>!x.json).map(x=>`<option value="${x.id}">${esc(x.nome)}</option>`).join('')}</select></div>
+  ${npre(conta(i.conta))?`<div class="nrow">${i.notion&&nUrlOk(i.notion)?`<a href="${esc(i.notion)}" target="_blank" rel="noopener"><button type="button">Abrir no Notion</button></a><button type="button" id="nText" data-id="${esc(i.id)}">Enviar texto ao Notion</button>${i.nst?`<span class="muted">no Notion: ${esc(i.nst)}</span>`:''}`:`<button type="button" id="nText" data-id="${esc(i.id)}">Criar no Notion</button><span class="muted">${esc(npre(conta(i.conta)).nome)}</span>`}</div>`:''}
   <div class="confirm" id="delWrap"><button class="ghost" id="delItem">Excluir</button></div>
   <p class="muted">${i.agente?'Feito por '+esc(AGENTES.find(a=>a.id===i.agente)?.nome||i.agente)+' · ':''}criado ${esc(new Date(i.criado).toLocaleString('pt-BR'))}</p>`;
   dr.dataset.id=i.id;dr.classList.add('on');$('#scrim').classList.add('on');$('#i-tit').focus();
@@ -722,7 +805,7 @@ const n0=v=>{const s=String(v??'').replace(/[^\d,.-]/g,'').replace(/\.(?=\d{3})/
 function vContas(){
   const d=S.drafts._nova||{};
   return `<section class="glass panel grid"><h1>as <em>contas</em></h1><p class="sub">Perfis pessoais, a empresa e os clientes. Cada conta tem seu cérebro, seus conteúdos e seus números.</p>
-  <div class="list">${contasOrd().map(c=>`<div class="it" style="cursor:default;align-items:center"><span class="av" style="background:${esc(c.cor)}">${esc(ini(c.nome))}</span><span style="flex:1"><span class="t">${esc(c.nome)}</span><br><span class="m">${esc(c.handle||'')} · ${esc(TIPO_CONTA[c.tipo]||'')} · cérebro ${pct(c)}% · ${S.itens.filter(i=>i.conta===c.id).length} conteúdos</span></span><span class="confirm" data-delwrap="${esc(c.id)}"><button class="ghost" data-delconta="${esc(c.id)}" style="min-height:36px;padding:6px 12px">Apagar</button></span></div>`).join('')||'<p class="muted">Nenhuma conta ainda.</p>'}</div></section>
+  <div class="list">${contasOrd().map(c=>`<div class="it" style="cursor:default;align-items:center"><span class="av" style="background:${esc(c.cor)}">${esc(ini(c.nome))}</span><span style="flex:1"><span class="t">${esc(c.nome)}</span><br><span class="m">${esc(c.handle||'')} · ${esc(TIPO_CONTA[c.tipo]||'')} · cérebro ${pct(c)}% · ${S.itens.filter(i=>i.conta===c.id).length} conteúdos</span><br><label class="nsel">calendário no Notion <select data-nconta="${esc(c.id)}"><option value="">nenhum</option>${Object.entries(NPRE).map(([k,v])=>`<option value="${k}" ${c.notion===k?'selected':''}>${esc(v.nome)}</option>`).join('')}</select></label></span><span class="confirm" data-delwrap="${esc(c.id)}"><button class="ghost" data-delconta="${esc(c.id)}" style="min-height:36px;padding:6px 12px">Apagar</button></span></div>`).join('')||'<p class="muted">Nenhuma conta ainda.</p>'}</div></section>
   <section class="glass panel grid"><h2>nova <em>conta</em></h2>
   <form id="contaForm" class="row2">
     <div><label for="c-nome">Nome</label><input id="c-nome" required value="${esc(d.nome||'')}" placeholder="Ex.: Não Bole"></div>
@@ -752,10 +835,10 @@ document.addEventListener('click',async e=>{
     const a=AGENTES.find(x=>x.id===route()),o=S.outs[a.id];if(!o?.text)return;
     if(id==='copyOut'){try{await navigator.clipboard.writeText(o.text);toast('Copiado')}catch(_){toast('Não consegui copiar')}return}
     const d=agDraft(a),first=String(d[a.campos.find(x=>x.t==='area')?.id]||'').split('\n')[0].slice(0,70);
-    novoItem({conta:o.conta,tipo:a.saida[0],status:a.saida[1],agente:a.id,titulo:`${a.nome}: ${first||conta(o.conta)?.nome}`,texto:o.text});
-    toast('Salvo em Conteúdos');return;
+    const nid=novoItem({conta:o.conta,tipo:a.saida[0],status:a.saida[1],agente:a.id,titulo:`${a.nome}: ${first||conta(o.conta)?.nome}`,texto:o.text});
+    toast('Salvo em Conteúdos');setTimeout(()=>nAuto([nid]),db?600:0);return;
   }
-  if(id==='sendCal'){const o=S.outs.planejador;if(!o?.posts)return;for(const p of o.posts){novoItem({conta:o.conta,tipo:'post',status:'ideia',agente:'planejador',titulo:p.titulo,data:p.data,texto:`${p.formato}${p.serie?' · '+p.serie:''}\n\n${p.ideia}`})}S.outs.planejador=null;S.cal=o.posts[0]?.data?.slice(0,7)||S.cal;toast(o.posts.length+' posts no calendário');location.hash='calendario';return}
+  if(id==='sendCal'){const o=S.outs.planejador;if(!o?.posts)return;const nids=[];for(const p of o.posts){nids.push(novoItem({conta:o.conta,tipo:/carross/i.test(p.formato||'')?'carrossel':'post',status:'ideia',agente:'planejador',titulo:p.titulo,data:p.data,texto:`${p.formato}${p.serie?' · '+p.serie:''}\n\n${p.ideia}`}))}setTimeout(()=>nAuto(nids),db?900:0);S.outs.planejador=null;S.cal=o.posts[0]?.data?.slice(0,7)||S.cal;toast(o.posts.length+' posts no calendário');location.hash='calendario';return}
   if(id==='teachBtn'){const c=conta(S.conta!=='todas'?S.conta:contasOrd()[0]?.id);if(c)teach(c);return}
   if(id==='teachOk'||id==='teachNo'){
     const c=conta(S.conta!=='todas'?S.conta:contasOrd()[0]?.id);if(!c)return;const res=S.teach[c.id]?.res;S.teach[c.id]=null;
@@ -766,7 +849,9 @@ document.addEventListener('click',async e=>{
   if(id==='calHoje'){S.cal=hoje().slice(0,7);render();return}
   if(id==='newItem'){const nid=novoItem({conta:S.conta!=='todas'?S.conta:contasOrd()[0]?.id,titulo:'Novo conteúdo'});if(!db)openItem(nid);else setTimeout(()=>openItem(nid),300);return}
   if(id==='closeDr'){closeDr();return}
-  if(id==='saveItem'){const iid=t.dataset.id;await patch('itens',iid,{titulo:$('#i-tit').value.trim()||'Sem título',conta:$('#i-conta').value,tipo:$('#i-tipo').value,status:$('#i-st').value,data:$('#i-data').value,texto:$('#i-txt').value,nota:$('#i-nota').value,atualizado:new Date().toISOString()});toast('Salvo');closeDr();return}
+  if(id==='saveItem'){const iid=t.dataset.id;const old={...(S.itens.find(x=>x.id===iid)||{})};const nv={titulo:$('#i-tit').value.trim()||'Sem título',data:$('#i-data').value,status:$('#i-st').value};if(old.notion&&old.conta===$('#i-conta').value)nUpdate({...old,...nv},{titulo:nv.titulo!==old.titulo,data:nv.data!==old.data,status:nv.status!==old.status});await patch('itens',iid,{titulo:$('#i-tit').value.trim()||'Sem título',conta:$('#i-conta').value,tipo:$('#i-tipo').value,status:$('#i-st').value,data:$('#i-data').value,texto:$('#i-txt').value,nota:$('#i-nota').value,atualizado:new Date().toISOString()});toast('Salvo');closeDr();return}
+  if(id==='nText'){const it=S.itens.find(x=>x.id===t.dataset.id);if(it){const tx=$('#i-txt')?.value;if(tx!==undefined&&tx!==it.texto){await patch('itens',it.id,{texto:tx});it.texto=tx}nSendText(it)}return}
+  if(id==='nPull'){if(!mcp){nSet('O Notion só funciona com o hub aberto no claude.ai.');return}nPull(true);return}
   if(id==='copyItem'){try{await navigator.clipboard.writeText($('#i-txt').value);toast('Copiado')}catch(_){toast('Não consegui copiar')}return}
   if(id==='delItem'){$('#delWrap').innerHTML=`Excluir este conteúdo? <button class="solid" id="delOk">Excluir</button><button class="ghost" id="delNo">Cancelar</button>`;return}
   if(id==='delOk'){del('itens',$('#drawer').dataset.id);closeDr();toast('Excluído');return}
@@ -777,6 +862,7 @@ $('#scrim').addEventListener('click',closeDr);
 addEventListener('keydown',e=>{if(e.key==='Escape')closeDr()});
 document.addEventListener('change',e=>{
   const t=e.target;
+  if(t.dataset.nconta){patch('contas',t.dataset.nconta,{notion:t.value});toast(t.value?'Conta ligada ao '+NPRE[t.value].nome:'Conta desligada do Notion');return}
   if(t.id==='sendTo'||t.id==='itemTo'){
     const to=t.value;if(!to)return;const txt=t.id==='sendTo'?S.outs[route()]?.text:$('#i-txt').value;
     const from=t.id==='sendTo'?S.outs[route()]?.conta:$('#i-conta').value;
@@ -833,12 +919,14 @@ function start(saved){
       S[col]=s.docs.map(x=>({...x.data(),id:x.id}));
       if(!s.metadata.fromCache){got[col]=1;if(COLS.every(c=>got[c])){S.loaded=true;clearTimeout(tm);$('#mode').textContent='Dados salvos no hub, para todo o time'}}
       if(S.conta!=='todas'&&S.loaded&&!conta(S.conta))S.conta='todas';
+      if(col==='contas'&&got.contas)S.contas.forEach(c=>{if(c.notion===undefined)patch('contas',c.id,{notion:nGuess(c.nome)})});
       redraw();
     },err=>{clearTimeout(tm);$('#mode').textContent='Sem acesso aos dados agora'}));
   }).catch(()=>{clearTimeout(tm);goLocal()});
+  claude.use('mcp').then(m=>{mcp=m;if(m&&route()==='calendario')nPull(false);redraw()}).catch(()=>{});
   claude.use('sample').then(async s=>{sample=s;if(s){try{canImg=!!(await s.limits()).images}catch(_){}}redraw()}).catch(()=>{});
 }
-function goLocal(){S.local=true;localLoad();S.loaded=true;$('#mode').textContent='Modo local: os dados ficam só neste navegador';redraw()}
+function goLocal(){S.local=true;localLoad();S.contas.forEach(c=>{if(c.notion===undefined)c.notion=nGuess(c.nome)});S.loaded=true;$('#mode').textContent='Modo local: os dados ficam só neste navegador';redraw()}
 const h=window.claude?.hot;h?.ready?h.ready(start):start(h?.data??{});
 }
 </script>
