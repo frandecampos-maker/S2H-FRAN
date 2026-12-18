@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>S2H Engine</title>
+<meta name="claude:search" content="Hub de conteúdo com um time de agentes de IA (estrategista, roteirista, ganchos, revisor, carrossel, multiplicador, editor e planejador) que trabalham para várias contas de Instagram. Cada conta tem um cérebro com voz, público e regras, e o hub reúne calendário, biblioteca de conteúdos e números. Visual de painéis de vidro sobre um céu azul com nuvens, parecido com um painel de produtividade ou um gerenciador de redes sociais.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --sky1:light-dark(#2459d6,#070d24);--sky2:light-dark(#4f86f0,#0f1d4d);--sky3:light-dark(#9cc0ff,#26336f);
+  --glow:light-dark(#ffc49a,#7a5cc7);--glow2:light-dark(#ffe3c4,#3a4fa8);
+  --ink:#fff;--soft:rgba(255,255,255,.78);--mute:rgba(255,255,255,.6);
+  --glass:light-dark(rgba(255,255,255,.16),rgba(255,255,255,.07));
+  --glass2:light-dark(rgba(255,255,255,.26),rgba(255,255,255,.12));
+  --line:light-dark(rgba(255,255,255,.34),rgba(255,255,255,.14));
+  --paper:light-dark(#fffdf9,#17204a);--paperInk:light-dark(#1b2240,#eef1ff);--paperMute:light-dark(#5c6485,#aab3dc);--paperLine:light-dark(#e3e6f2,#2c3870);
+  --accent:#ffd166;--warn:#ffb4a2;--ok:#b9f6ca;
+  --serif:"Instrument Serif",Georgia,serif;--sans:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;--r:18px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:16px/1.5 var(--sans);overflow-x:clip;background:linear-gradient(165deg,var(--sky1) 0%,var(--sky2) 48%,var(--sky3) 100%) fixed}
+body::before,body::after{content:"";position:fixed;pointer-events:none;z-index:0;border-radius:50%}
+body::before{width:70vmax;height:44vmax;right:-18vmax;bottom:-14vmax;background:radial-gradient(closest-side,var(--glow2),transparent 70%),radial-gradient(closest-side at 30% 60%,var(--glow),transparent 75%);opacity:.75}
+body::after{width:48vmax;height:30vmax;left:-14vmax;top:-10vmax;background:radial-gradient(closest-side,rgba(255,255,255,.35),transparent 70%)}
+.stars{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:0;background-image:radial-gradient(1.2px 1.2px at 12% 18%,#fff,transparent),radial-gradient(1px 1px at 34% 62%,#fff,transparent),radial-gradient(1.4px 1.4px at 71% 24%,#fff,transparent),radial-gradient(1px 1px at 88% 70%,#fff,transparent),radial-gradient(1.2px 1.2px at 52% 8%,#fff,transparent),radial-gradient(1px 1px at 8% 84%,#fff,transparent),radial-gradient(1.3px 1.3px at 63% 88%,#fff,transparent)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .stars{opacity:.7}}
+:root[data-theme=dark] .stars{opacity:.7}
+.cloud{position:fixed;z-index:0;pointer-events:none;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.55),rgba(255,255,255,0));}
+.app{position:relative;z-index:1;display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100%;gap:18px;padding:18px max(18px,env(safe-area-inset-right,0px)) 18px max(18px,env(safe-area-inset-left,0px))}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2)}
+aside{position:sticky;top:18px;align-self:start;height:calc(100vh - 36px);display:flex;flex-direction:column;gap:14px;padding:16px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:.01em}
+.brand svg{flex:none}
+.brand small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+aside h4{margin:6px 0 2px;font-size:13px;font-weight:500;color:var(--mute)}
+nav{display:flex;flex-direction:column;gap:2px}
+nav a{display:flex;align-items:center;gap:10px;color:var(--soft);text-decoration:none;padding:9px 10px;border-radius:12px;font-size:15px;min-height:40px}
+nav a:hover{background:var(--glass)}
+nav a[aria-current=page]{background:var(--glass2);color:#fff}
+nav a i{width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.5;flex:none}
+.side-end{margin-top:auto;display:flex;flex-direction:column;gap:8px}
+.mode{font-size:13px;color:var(--mute)}
+select,input,textarea,button{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;width:100%;background:rgba(255,255,255,.12);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:#fff;min-height:44px}
+select option{color:#111}
+textarea{resize:vertical;min-height:96px;line-height:1.5}
+input::placeholder,textarea::placeholder{color:rgba(255,255,255,.55)}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+label{display:block;font-size:14px;color:var(--soft);margin:0 0 6px}
+button{cursor:pointer;border-radius:999px;border:1px solid var(--line);background:var(--glass2);padding:10px 16px;min-height:44px;color:#fff}
+button:hover{background:rgba(255,255,255,.32)}
+button.solid{background:#fff;color:#1b2a6b;border-color:#fff;font-weight:600}
+button.solid:hover{background:#eef3ff}
+button.ghost{background:transparent}
+button:disabled{opacity:.5;cursor:default}
+main{display:flex;flex-direction:column;gap:18px;padding-bottom:40px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px;scrollbar-width:none}
+.chip{flex:none;display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--glass);color:var(--soft);font-size:14px;min-height:40px;cursor:pointer}
+.chip[aria-pressed=true]{background:#fff;color:#1b2a6b;border-color:#fff}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.35)}
+h1{font:400 clamp(36px,5vw,52px)/1.05 var(--serif);margin:0}
+h1 em{font-style:italic;color:var(--soft)}
+h2{font:400 30px/1.1 var(--serif);margin:0}
+h3{font-size:16px;font-weight:600;margin:0}
+p{margin:0}
+.sub{color:var(--soft)}
+.muted{color:var(--mute);font-size:14px}
+.panel{padding:18px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
+.hero{padding:clamp(20px,3vw,32px);display:grid;gap:18px;text-align:center;justify-items:center}
+.hero form{width:min(100%,680px);display:grid;gap:10px}
+.idea{display:grid;gap:10px;background:rgba(255,255,255,.14);border:1px solid var(--line);border-radius:20px;padding:12px}
+.idea textarea{background:transparent;border:0;min-height:72px;padding:6px}
+.idea .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.idea .row .chips{flex:1}
+.idea select{width:auto;min-width:170px}
+.pipe{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;width:100%}
+.stage{padding:12px;border-radius:14px;background:var(--glass);border:1px solid var(--line);text-align:start;cursor:pointer;color:#fff;min-height:auto;display:block}
+.stage b{display:block;font:400 30px/1 var(--serif)}
+.stage span{font-size:13px;color:var(--soft)}
+@media(max-width:700px){.pipe{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.acc{display:grid;gap:10px;padding:16px;cursor:pointer;text-align:start;color:#fff;border-radius:var(--r)}
+.acc .h{display:flex;gap:10px;align-items:center}
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:600;color:#14204f;flex:none}
+.bar{height:6px;border-radius:9px;background:rgba(255,255,255,.18);overflow:hidden}
+.bar i{display:block;height:100%;background:#fff;border-radius:9px}
+.list{display:flex;flex-direction:column;gap:8px}
+.it{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:14px;background:rgba(255,255,255,.1);border:1px solid var(--line);cursor:pointer;text-align:start;color:#fff;width:100%;min-height:auto}
+.it:hover{background:rgba(255,255,255,.2)}
+.it .t{font-weight:500}
+.it .m{font-size:13px;color:var(--soft)}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;margin-inline-end:4px}
+.tag.revisar{background:var(--accent);color:#3a2a00}
+.tag.aprovado{background:var(--ok);color:#0f3d22}
+.tag.publicado{background:#fff;color:#1b2a6b}
+.agents{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.agent{padding:18px;display:grid;gap:8px;text-align:start;color:#fff;border-radius:var(--r);cursor:pointer;align-content:start;min-height:auto}
+.agent:hover{background:var(--glass2)}
+.agent .ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:rgba(255,255,255,.2)}
+.agent h3{font:400 26px/1.05 var(--serif)}
+.agent p{color:var(--soft);font-size:15px}
+.work{display:grid;gap:18px;grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start}
+@media(max-width:1000px){.work{grid-template-columns:minmax(0,1fr)}}
+.form{display:grid;gap:14px}
+.out{background:var(--paper);color:var(--paperInk);border-radius:var(--r);padding:20px;min-height:320px;display:flex;flex-direction:column;gap:12px}
+.out pre{margin:0;white-space:pre-wrap;font:16px/1.6 var(--sans);overflow-wrap:anywhere}
+.out .muted{color:var(--paperMute)}
+.out button{color:var(--paperInk);border-color:var(--paperLine);background:transparent}
+.out button.solid{background:#1b2a6b;color:#fff;border-color:#1b2a6b}
+.out select{background:transparent;color:var(--paperInk);border-color:var(--paperLine)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.think{display:flex;align-items:center;gap:10px;color:var(--paperMute)}
+.think i{width:10px;height:10px;border-radius:50%;background:#4f86f0;animation:pulse 1s infinite alternate}
+@keyframes pulse{to{opacity:.25;transform:scale(.7)}}
+@media(prefers-reduced-motion:reduce){.think i{animation:none}}
+.brain{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:18px;align-items:start}
+@media(max-width:900px){.brain{grid-template-columns:minmax(0,1fr)}}
+.orb{display:grid;justify-items:center;gap:10px;padding:24px;text-align:center}
+.orb svg{width:min(100%,240px);height:auto}
+.orb b{font:400 52px/1 var(--serif)}
+.drawers{display:grid;gap:10px}
+details.dr{border-radius:16px;background:rgba(255,255,255,.1);border:1px solid var(--line)}
+details.dr summary{list-style:none;display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer;min-height:48px}
+details.dr summary::-webkit-details-marker{display:none}
+details.dr summary .ring{width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.6);flex:none}
+details.dr summary .ring.on{background:#fff;border-color:#fff}
+details.dr summary span{flex:1}
+details.dr summary small{color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:50%}
+details.dr .body{padding:0 14px 14px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal .wd{font-size:13px;color:var(--soft);padding:0 4px}
+.day{min-height:110px;border-radius:12px;background:rgba(255,255,255,.1);border:1px solid var(--line);padding:6px;display:flex;flex-direction:column;gap:4px}
+.day.out{opacity:.4}
+.day.today{border-color:#fff;box-shadow:inset 0 0 0 1px #fff}
+.day.over{background:rgba(255,255,255,.3)}
+.day .n{font-size:13px;color:var(--soft)}
+.pc{font-size:12px;line-height:1.3;padding:4px 6px;border-radius:8px;background:rgba(255,255,255,.88);color:#1b2240;cursor:grab;border:0;text-align:start;min-height:auto;display:flex;gap:5px;align-items:center;width:100%}
+.pc .dot{width:7px;height:7px;box-shadow:none}
+.pc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:700px){.day{min-height:64px;padding:4px}.pc span{display:none}.pc{width:auto;padding:4px}}
+.scrim{position:fixed;inset:0;background:rgba(5,10,30,.45);z-index:20;display:none}
+.scrim.on{display:block}
+.drawer{position:fixed;z-index:21;top:0;right:0;height:100%;width:min(560px,100%);background:var(--paper);color:var(--paperInk);padding:22px;overflow:auto;transform:translateX(105%);transition:transform .25s ease;display:flex;flex-direction:column;gap:12px}
+.drawer.on{transform:none}
+@media(prefers-reduced-motion:reduce){.drawer{transition:none}}
+.drawer input,.drawer select,.drawer textarea{background:transparent;color:var(--paperInk);border-color:var(--paperLine)}
+.drawer input::placeholder,.drawer textarea::placeholder{color:var(--paperMute)}
+.drawer label{color:var(--paperMute)}
+.drawer button{color:var(--paperInk);border-color:var(--paperLine);background:transparent}
+.drawer button.solid{background:#1b2a6b;color:#fff;border-color:#1b2a6b}
+.drawer textarea{min-height:280px}
+.drawer h2{color:var(--paperInk)}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+.note{padding:10px 14px;border-radius:12px;background:rgba(255,209,102,.2);border:1px solid rgba(255,209,102,.5);font-size:14px}
+.empty{padding:28px;text-align:center;display:grid;gap:10px;justify-items:center}
+.stat b{display:block;font:400 36px/1 var(--serif)}
+.stat span{font-size:13px;color:var(--soft)}
+.chart{display:flex;align-items:flex-end;gap:6px;height:140px;padding-top:10px}
+.chart div{flex:1;background:rgba(255,255,255,.75);border-radius:8px 8px 3px 3px;position:relative;min-height:3px}
+.chart div span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:12px;white-space:nowrap;color:var(--soft);padding-bottom:3px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#fff;color:#1b2a6b;padding:10px 18px;border-radius:999px;z-index:30;font-weight:500;display:none;box-shadow:0 8px 30px rgba(0,0,0,.2)}
+.toast.on{display:block}
+.confirm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}
+@media(max-width:860px){
+  .app{grid-template-columns:minmax(0,1fr);padding:12px}
+  aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:10px 12px;gap:8px}
+  aside h4,.side-end .mode{display:none}
+  nav{flex-direction:row;overflow-x:auto;width:100%;scrollbar-width:none}
+  nav a{flex:none;padding:8px 12px}
+  nav a i{display:none}
+  .side-end{margin:0 0 0 auto;flex-direction:row}
+  .brand small{display:none}
+}
+</style>
+</head>
+<body>
+<div class="stars"></div>
+<div class="cloud" style="width:420px;height:160px;left:42%;top:8%"></div>
+<div class="cloud" style="width:300px;height:120px;left:8%;top:62%;opacity:.6"></div>
+<div class="app">
+  <aside class="glass">
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="16" fill="rgba(255,255,255,.2)" stroke="rgba(255,255,255,.6)"/><path d="M9 20c2-6 6-9 8-9s6 3 8 9" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="17" cy="11" r="2.4" fill="#ffd166"/></svg>
+      <div>S2H Engine<small>o time de conteúdo do studio</small></div>
+    </div>
+    <h4>Hub</h4>
+    <nav id="nav"></nav>
+    <div class="side-end">
+      <claude-share></claude-share>
+      <claude-people></claude-people>
+      <p class="mode" id="mode">Conectando aos dados…</p>
+    </div>
+  </aside>
+  <main id="main"><div class="glass panel"><p class="sub">Carregando o hub…</p></div></main>
+</div>
+<div class="scrim" id="scrim"></div>
+<div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Conteúdo"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+/* ---------- constantes ---------- */
+const GAVETAS=[
+ ['negocio','Negócio','O que a marca ou pessoa faz, o que vende, contexto do momento'],
+ ['publico','Público','Quem é, o que sonha, o que dói, o que decide a compra'],
+ ['voz','Voz e tom','Como fala, o que é e o que não é, palavras que usa e evita'],
+ ['codigos','Códigos e palavras','Termos obrigatórios, gírias da casa, palavras proibidas'],
+ ['funciona','O que funciona','Formatos e temas que performam, com a evidência'],
+ ['naoFunciona','O que não funciona','O que flopa ou cansa, com a evidência'],
+ ['risco','Linha de risco','Sempre, nunca, zona cinzenta, regras de plataforma'],
+ ['series','Séries e grade','Séries fixas, dias, frequência, formatos de cada dia'],
+ ['ctas','CTAs e destinos','Para onde os CTAs apontam e o que está ativo'],
+ ['estilo','Estilo visual e de edição','Fontes, cores, legendas, texto na tela, figurinhas, sons'],
+ ['metas','Metas e momento','Objetivo do trimestre, lançamentos, números-alvo'],
+ ['historias','Banco de histórias','Casos reais, bastidores e falas que podem virar conteúdo'],
+];
+const STATUS=[['ideia','Ideia'],['roteiro','Roteiro'],['revisar','Revisar'],['aprovado','Aprovado'],['agendado','Agendado'],['publicado','Publicado']];
+const TIPOS={roteiro:'Roteiro',carrossel:'Carrossel',ganchos:'Ganchos',revisao:'Revisão',derivacoes:'Derivações',plano:'Plano de edição',analise:'Análise',pautas:'Pautas',post:'Post planejado',nota:'Nota'};
+const TIPO_CONTA={pessoal:'Perfil pessoal',empresa:'Empresa',cliente:'Cliente'};
+const CORES=['#ff9fcf','#c8f169','#7ee3a8','#b9a2ff','#ffd166','#7fd8ff','#ffb4a2'];
+const REGRAS=`Regras que valem para qualquer conta:
+- Português do Brasil, natural, como gente falando de verdade. Nada de travessão longo, jargão de guru, "hackear", "viralizar", "explodir", "fórmula".
+- Não prometa viralização, resultado imediato ou números. Não invente casos, clientes, depoimentos, números ou falas.
+- Siga a linha de risco e os códigos da conta à risca. Se o pedido bater na linha de risco, avise e proponha uma alternativa.
+- Se faltar informação para fazer bem, faça o melhor possível e diga em uma linha o que faltou.
+- Escreva em texto simples: títulos curtos em linhas próprias, em maiúsculas (ex.: GANCHO), e listas com "- ". Sem tabelas e sem markdown com asteriscos.`;
+
+const ICON={
+ estrategista:'<path d="M4 18l5-6 4 3 6-8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+ cacador:'<circle cx="10" cy="10" r="5.5" fill="none" stroke="#fff" stroke-width="2"/><path d="M14.5 14.5L20 20" stroke="#fff" stroke-width="2" stroke-linecap="round"/>',
+ roteirista:'<path d="M5 19l2-6 9-9 4 4-9 9z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>',
+ ganchos:'<path d="M9 4v9a5 5 0 1 0 10 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="9" cy="4" r="1.6" fill="#fff"/>',
+ revisor:'<path d="M5 12l4 4 10-10" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+ carrossel:'<rect x="7" y="5" width="10" height="14" rx="2" fill="none" stroke="#fff" stroke-width="2"/><path d="M3 8v8M21 8v8" stroke="#fff" stroke-width="2" stroke-linecap="round"/>',
+ multiplicador:'<rect x="4" y="4" width="7" height="10" rx="2" fill="#fff"/><rect x="13" y="4" width="7" height="10" rx="2" fill="none" stroke="#fff" stroke-width="1.8"/><rect x="8.5" y="12" width="7" height="8" rx="2" fill="none" stroke="#fff" stroke-width="1.8"/>',
+ editor:'<rect x="3" y="6" width="18" height="12" rx="2" fill="none" stroke="#fff" stroke-width="2"/><path d="M10 9.5v5l4-2.5z" fill="#fff"/>',
+ planejador:'<rect x="4" y="5" width="16" height="15" rx="2" fill="none" stroke="#fff" stroke-width="2"/><path d="M4 10h16M9 3v4M15 3v4" stroke="#fff" stroke-width="2" stroke-linecap="round"/>'
+};
+
+const AGENTES=[
+ {id:'estrategista',nome:'Estrategista',papel:'Lê os números e diz o que dobrar, o que testar de novo e o que nunca repetir.',saida:['analise','ideia'],
+  campos:[{id:'dados',label:'Números e posts do período',t:'area',ph:'Cole números do Instagram, os posts que mais e menos performaram (views, curtidas, comentários) e o que você quer entender.'},
+          {id:'periodo',label:'Período',t:'sel',op:['Últimos 30 dias','Últimos 7 dias','Últimos 90 dias']}],
+  tarefa:(f,c)=>`Você é a Estrategista do time. Período: ${f.periodo}.
+Dados enviados:
+${f.dados||'(nenhum dado colado)'}
+${numerosConta(c)}
+Entregue:
+RESUMO: 3 linhas com os números que importam.
+DOBRAR: o que repetir, por quê, com a evidência.
+TESTAR DE NOVO: o que merece um gancho novo, e qual gancho.
+NÃO REPETIR: o que parar, com a hipótese do porquê.
+PRÓXIMAS 5 PAUTAS: título, formato e gancho, alinhadas ao que funciona.
+Use só os dados enviados e o cérebro. Não invente números.`},
+ {id:'cacador',nome:'Caçador de pautas',papel:'Transforma comentários, DMs e referências em pautas com gancho.',saida:['pautas','ideia'],
+  campos:[{id:'fonte',label:'De onde vem o material',t:'sel',op:['Comentários e DMs','Perfis de referência e outliers','Tendências e notícias','Livre']},
+          {id:'material',label:'Material',t:'area',ph:'Cole comentários, perguntas de seguidores, descrições de vídeos que performaram muito acima da média do criador, notícias…'}],
+  tarefa:(f)=>`Você é o Caçador de pautas. Fonte: ${f.fonte}.
+Material:
+${f.material}
+Encontre 10 pautas. Para cada uma: PAUTA n, de onde veio (cite o comentário ou a referência), gancho em 1 linha, formato sugerido (prefira as séries da conta quando fizer sentido) e por que pode funcionar para este público.
+Se vier de outro perfil, use só a estrutura, nunca o texto.`},
+ {id:'roteirista',nome:'Roteirista',papel:'Escreve o roteiro na voz da conta, com as palavras que ela realmente usaria.',saida:['roteiro','revisar'],
+  campos:[{id:'ideia',label:'Ideia',t:'area',ph:'Sobre o que é o conteúdo? Pode ser uma frase solta.'},
+          {id:'formato',label:'Formato',t:'sel',op:['Reel falado (45 a 90 s)','Reel curto ou loop (até 20 s)','Carrossel','Stories (3 a 6 telas)','Post de LinkedIn','Newsletter ou Substack']},
+          {id:'esqueleto',label:'Esqueleto de referência (opcional)',t:'area',ph:'Cole a estrutura batida a batida de um vídeo que performou. Só a estrutura será usada.'}],
+  tarefa:(f)=>`Você é o Roteirista. Formato: ${f.formato}.
+Ideia: ${f.ideia}
+${f.esqueleto?`Esqueleto de referência (mantenha a sequência de batidas e troque todo o conteúdo pelo da conta):\n${f.esqueleto}\n`:''}
+Entregue:
+GANCHO: fala dos primeiros 3 segundos + texto na tela com no máximo 5 palavras.
+ROTEIRO: falas em blocos curtos, com [corte] e [texto na tela: ...] quando ajudar. Para carrossel, stories, LinkedIn ou newsletter, adapte a estrutura ao formato.
+CTA: um só, apontando para um destino ativo da conta.
+LEGENDA: curta, com pergunta para os comentários quando couber.
+2 GANCHOS ALTERNATIVOS.`},
+ {id:'ganchos',nome:'Ganchos',papel:'Gera ganchos que nomeiam uma dor, viram a chave e param antes da resposta.',saida:['ganchos','ideia'],
+  campos:[{id:'tema',label:'Tema ou roteiro',t:'area',ph:'Do que fala o vídeo?'},{id:'qtd',label:'Quantos',t:'sel',op:['5','3','8']}],
+  tarefa:(f)=>`Você é especialista em ganchos. Escreva ${f.qtd} ganchos para:
+${f.tema}
+Método: nomeie uma dor ou crença que o público já tem, vire com um "mas" e pare uma batida antes da resposta, para a pessoa precisar continuar assistindo.
+Para cada um: a fala, o texto na tela (até 5 palavras) e, em 1 linha, qual dor ele toca.
+No fim, diga qual você testaria primeiro e por quê.`},
+ {id:'revisor',nome:'Revisor',papel:'Dá nota de 0 a 10, aponta a linha fraca e roda o checklist antes de gravar.',saida:['revisao','revisar'],
+  campos:[{id:'roteiro',label:'Roteiro para revisar',t:'area',ph:'Cole o roteiro inteiro.'}],
+  tarefa:(f)=>`Você é o Revisor. Avalie o roteiro antes de gravar:
+${f.roteiro}
+Entregue:
+NOTA: de 0 a 10, com 1 linha do porquê.
+FORTE: o que manter.
+LINHA FRACA: a frase exata, o problema e a REESCRITA.
+CHECKLIST PRÉ-POST, cada item com ✅ ou ⚠️ e uma explicação curta:
+- gancho que uma criança de 12 anos entende
+- leitura fácil (frases curtas, sem jargão)
+- um único CTA claro no fim
+- até 5 palavras na tela do gancho
+- nos primeiros 10 segundos a história vem antes da dica
+- respeita a linha de risco e os códigos da conta
+- soa como a voz da conta
+Termine com "Corrija os ⚠️ e está pronto para gravar" ou "Pronto para gravar".`},
+ {id:'carrossel',nome:'Carrossel',papel:'Transforma qualquer roteiro ou ideia no primeiro rascunho de um carrossel.',saida:['carrossel','revisar'],
+  campos:[{id:'base',label:'Roteiro ou ideia',t:'area',ph:'Cole o roteiro ou descreva a ideia.'},{id:'n',label:'Slides',t:'sel',op:['7','5','10']}],
+  tarefa:(f)=>`Você é o redator de carrosséis. Transforme a base em ${f.n} slides:
+${f.base}
+Para cada um: SLIDE n, texto principal (curto), texto de apoio (opcional) e sugestão visual em 1 linha, no estilo visual da conta.
+O slide 1 é o gancho. O último pede comentário ou salvamento, com o CTA da conta.
+Depois, LEGENDA.`},
+ {id:'multiplicador',nome:'Multiplicador',papel:'Uma gravação vira três trial reels com ganchos diferentes e versões para cada rede.',saida:['derivacoes','revisar'],
+  campos:[{id:'base',label:'Roteiro ou transcrição aprovada',t:'area',ph:'Cole o conteúdo mestre.'},{id:'o',label:'O que gerar',t:'sel',op:['Trial reels e derivações','Só os 3 trial reels','Só as derivações por rede']}],
+  tarefa:(f)=>`Você é o Multiplicador. Gere: ${f.o}.
+Conteúdo mestre:
+${f.base}
+TRIAL REELS: 3 versões do mesmo vídeo, cada uma com um gancho diferente (fala de abertura, texto na tela de até 5 palavras e o que muda na edição dos primeiros 3 segundos), pensadas para quem ainda não segue a conta. Diga o que medir para escolher a vencedora.
+DERIVAÇÕES: Instagram (legenda), TikTok (legenda curta e 3 hashtags), LinkedIn (gancho na 1ª linha, contexto profissional, pergunta no fim) e Newsletter (título, subtítulo e 3 parágrafos).
+Mantenha as falas mais fortes do mestre quase literais. Pule a parte que não foi pedida.`},
+ {id:'editor',nome:'Editor',papel:'Monta o plano de edição com tempos: cortes, textos, figurinhas e sons, pronto para o Claude Code.',saida:['plano','revisar'],
+  campos:[{id:'trans',label:'Transcrição com tempos',t:'area',ph:'00:00 eu nunca edito meus reels…\n00:04 eu gravo um take e…'},{id:'dur',label:'Duração final desejada',t:'txt',ph:'ex.: até 45 s'}],
+  tarefa:(f)=>`Você é o Editor. Você não mexe no arquivo: entrega o PLANO DE EDIÇÃO para executar no editor ou no Claude Code. Duração desejada: ${f.dur||'a que fizer sentido'}.
+Transcrição:
+${f.trans}
+Entregue, seguindo o estilo de edição da conta:
+CORTES: trechos a remover (início–fim e motivo: silêncio, repetição, erro).
+TEXTO NA TELA: tempo, texto, posição (acima ou abaixo da cabeça) e estilo.
+GRÁFICOS E FIGURINHAS: tempo, elemento e em qual palavra entra.
+SONS: tempo e efeito; trilha e volume de referência (-14 LUFS).
+LEGENDA AUTOMÁTICA: estilo (ex.: uma palavra por vez).
+QUADROS PARA APROVAR: 4 momentos para conferir antes de exportar.
+PROMPT PARA O CLAUDE CODE: um texto pronto para colar, pedindo para aplicar este plano ao vídeo da pasta brutos/, mostrar os quadros antes de exportar e salvar em exports/.`},
+ {id:'planejador',nome:'Planejador',papel:'Monta o mês inteiro seguindo a grade e as séries da conta e manda tudo para o calendário.',saida:['post','ideia'],json:true,
+  campos:[{id:'mes',label:'Mês',t:'month'},{id:'freq',label:'Frequência',t:'sel',op:['Seguir a grade da conta','3 posts por semana','5 posts por semana','1 post por dia']},{id:'foco',label:'Foco do mês',t:'area',ph:'Lançamentos, datas, campanhas, temas que não podem faltar.'}],
+  tarefa:(f)=>`Você é o Planejador. Monte o calendário de ${f.mes} (formato AAAA-MM). Frequência: ${f.freq}.
+Foco do mês: ${f.foco||'(sem foco definido)'}
+Siga a grade semanal e as séries da conta quando existirem, e respeite o que não funciona (por exemplo, dois posts no mesmo dia, se a conta desaconselha).
+Responda só com um array JSON, um objeto por post:
+[{"data":"AAAA-MM-DD","titulo":"...","formato":"Reel|Carrossel|Stories|Foto|LinkedIn|Newsletter","serie":"...","ideia":"1 a 2 frases"}]
+Todas as datas dentro do mês pedido.`}
+];
+
+/* ---------- estado ---------- */
+const S={contas:[],itens:[],metricas:[],loaded:false,local:false,conta:'todas',drafts:{},outs:{},plan:{},cal:null,f:{tipo:'',status:'',q:''},teach:{}};
+let db=null,sample=null,canImg=false,ctl=null,pending=false;
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const hoje=()=>ymd(new Date());
+const parseD=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,(b||1)-1,c||1)};
+const fmtD=s=>s?parseD(s).toLocaleDateString('pt-BR',{day:'2-digit',month:'short'}):'sem data';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const num=n=>n==null||n===''?'–':Number(n).toLocaleString('pt-BR');
+const conta=id=>S.contas.find(c=>c.id===id);
+const contasOrd=()=>[...S.contas].sort((a,b)=>(a.ordem??99)-(b.ordem??99)||String(a.nome).localeCompare(b.nome));
+const itensDa=()=>S.conta==='todas'?S.itens:S.itens.filter(i=>i.conta===S.conta);
+const pct=c=>{const b=c?.cerebro||{};return Math.round(GAVETAS.filter(g=>String(b[g[0]]||'').trim().length>8).length/GAVETAS.length*100)};
+const ini=s=>String(s||'?').replace(/^@/,'').slice(0,2).toUpperCase();
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)}
+try{const l=JSON.parse(localStorage.getItem('engine-prefs')||'{}');if(l.conta)S.conta=l.conta;if(l.drafts)S.drafts=l.drafts}catch(e){}
+function prefs(){try{localStorage.setItem('engine-prefs',JSON.stringify({conta:S.conta,drafts:S.drafts}))}catch(e){}}
+
+/* ---------- dados ---------- */
+const COLS=['contas','itens','metricas'];
+function localLoad(){try{const d=JSON.parse(localStorage.getItem('engine-local')||'{}');COLS.forEach(c=>S[c]=d[c]||[])}catch(e){}}
+function localSave(){try{localStorage.setItem('engine-local',JSON.stringify({contas:S.contas,itens:S.itens,metricas:S.metricas}))}catch(e){}}
+async function put(col,id,obj){
+  if(db){try{await db.collection(col).doc(id).set(obj)}catch(e){erroDb(e)}return}
+  const a=S[col],i=a.findIndex(x=>x.id===id);const v={...obj,id};i<0?a.push(v):a[i]=v;localSave();redraw();
+}
+async function patch(col,id,p){
+  if(db){try{await db.collection(col).doc(id).update(p)}catch(e){erroDb(e)}return}
+  const x=S[col].find(x=>x.id===id);if(!x)return;for(const k in p){x[k]=p[k]&&typeof p[k]==='object'&&!Array.isArray(p[k])?{...(x[k]||{}),...p[k]}:p[k]}localSave();redraw();
+}
+async function del(col,id){
+  if(db){try{await db.collection(col).doc(id).delete()}catch(e){erroDb(e)}return}
+  S[col]=S[col].filter(x=>x.id!==id);localSave();redraw();
+}
+function erroDb(e){toast(e?.code==='quota_exceeded'?'O banco encheu: apague conteúdos antigos.':e?.code==='invalid_argument'?'Você não tem permissão para salvar aqui.':'Não consegui salvar. Tente de novo.')}
+function novoItem(o){const id=uid();const now=new Date().toISOString();const it={conta:o.conta,tipo:o.tipo||'nota',titulo:o.titulo||'Sem título',texto:o.texto||'',agente:o.agente||'',status:o.status||'ideia',data:o.data||'',nota:o.nota||'',criado:now,atualizado:now};put('itens',id,it);return id}
+
+/* ---------- desenho ---------- */
+const ROUTES=[['hoje','Hoje'],['time','Time de agentes'],['cerebro','Cérebro'],['calendario','Calendário'],['conteudos','Conteúdos'],['numeros','Números'],['contas','Contas']];
+const route=()=>{const h=location.hash.slice(1);return h&&(ROUTES.some(r=>r[0]===h)||AGENTES.some(a=>a.id===h))?h:'hoje'};
+function drawNav(){
+  const r=route(),cur=AGENTES.some(a=>a.id===r)?'time':r;
+  $('#nav').innerHTML=ROUTES.map(([id,n])=>`<a href="#${id}" ${id===cur?'aria-current="page"':''}><i></i>${n}</a>`).join('');
+}
+function contaChips(){
+  return `<div class="chips" role="group" aria-label="Conta">`+[['todas','Todas as contas','#4f86f0'],...contasOrd().map(c=>[c.id,c.nome,c.cor])].map(([id,n,cor])=>`<button class="chip" data-conta="${esc(id)}" aria-pressed="${S.conta===id}"><span class="dot" style="background:${esc(cor)}"></span>${esc(n)}</button>`).join('')+`</div>`;
+}
+function redraw(){
+  const a=document.activeElement;
+  if(a&&$('#main').contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){pending=true;return}
+  pending=false;render();
+}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(pending){const a=document.activeElement;if(!(a&&$('#main').contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))redraw()}},150));
+function render(){
+  drawNav();
+  const r=route(),m=$('#main');
+  const ag=AGENTES.find(a=>a.id===r);
+  m.innerHTML=ag?vAgente(ag):({hoje:vHoje,time:vTime,cerebro:vCerebro,calendario:vCal,conteudos:vConteudos,numeros:vNumeros,contas:vContas}[r])();
+  if(ag)fillOut(ag);
+  if(r==='calendario')bindCal();
+}
+const saud=()=>{const h=new Date().getHours();return h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'};
+function vazioContas(){return `<div class="glass empty"><h2>Nenhuma conta ainda</h2><p class="sub">Comece criando as contas que o studio cuida. Cada uma ganha um cérebro próprio.</p><a href="#contas"><button class="solid">Criar conta</button></a></div>`}
+
+function vHoje(){
+  const its=itensDa(),cnt=Object.fromEntries(STATUS.map(([s])=>[s,its.filter(i=>i.status===s).length]));
+  const rev=its.filter(i=>i.status==='revisar').slice(0,6);
+  const t=hoje(),lim=ymd(new Date(Date.now()+7*864e5));
+  const prox=its.filter(i=>i.data&&i.data>=t&&i.data<=lim).sort((a,b)=>a.data.localeCompare(b.data)).slice(0,8);
+  const cs=S.conta==='todas'?contasOrd():contasOrd().filter(c=>c.id===S.conta);
+  const dia=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+  return `<div class="top">${contaChips()}<span class="muted">${esc(dia)}</span></div>
+  <section class="glass hero">
+    <div><h1>${saud()}, Fran.</h1><h1><em>Qual é a ideia de hoje?</em></h1></div>
+    <form id="ideaForm" class="idea">
+      <label for="ideaTxt" class="muted" style="text-align:start;margin:0 6px">A ideia vai direto para o Roteirista, já com o cérebro da conta</label>
+      <textarea id="ideaTxt" placeholder="Ex.: um vídeo respondendo quem pergunta se dá pra usar sem cheiro nenhum…">${esc(S.drafts._idea||'')}</textarea>
+      <div class="row">
+        <select id="ideaFmt" aria-label="Formato">${AGENTES[2].campos[1].op.map(o=>`<option ${S.drafts._fmt===o?'selected':''}>${esc(o)}</option>`).join('')}</select>
+        <select id="ideaConta" aria-label="Conta">${contasOrd().map(c=>`<option value="${esc(c.id)}" ${(S.drafts._conta||S.conta)===c.id?'selected':''}>${esc(c.nome)}</option>`).join('')}</select>
+        <button class="solid" type="submit" ${S.contas.length?'':'disabled'}>Roteirizar</button>
+      </div>
+    </form>
+    <div class="pipe">${STATUS.map(([s,n])=>`<button class="stage" data-go-status="${s}"><b>${cnt[s]}</b><span>${n}</span></button>`).join('')}</div>
+  </section>
+  ${S.loaded&&!S.contas.length?vazioContas():''}
+  <div class="grid g2">
+    <section class="glass panel grid"><h2>Precisa de você</h2>${rev.length?`<div class="list">${rev.map(itemRow).join('')}</div>`:`<p class="muted">Nada esperando revisão. Quando um agente salvar algo como "revisar", aparece aqui.</p>`}</section>
+    <section class="glass panel grid"><h2>Próximos 7 dias</h2>${prox.length?`<div class="list">${prox.map(itemRow).join('')}</div>`:`<p class="muted">Nada no calendário para esta semana. Peça ao Planejador para montar o mês.</p>`}</section>
+  </div>
+  ${cs.length?`<section class="grid g4">${cs.map(accCard).join('')}</section>`:''}`;
+}
+function accCard(c){
+  const n=S.itens.filter(i=>i.conta===c.id).length,m=ultimaMet(c.id);
+  return `<button class="glass acc" data-open-conta="${esc(c.id)}"><div class="h"><span class="av" style="background:${esc(c.cor)}">${esc(ini(c.nome))}</span><div><h3>${esc(c.nome)}</h3><span class="muted">${esc(c.handle||TIPO_CONTA[c.tipo]||'')}</span></div></div>
+  <div class="muted">Cérebro ${pct(c)}%</div><div class="bar"><i style="width:${pct(c)}%"></i></div>
+  <div class="muted">${n} conteúdos${m?` · ${num(m.seguidores)} seguidores`:''}</div></button>`;
+}
+function itemRow(i){
+  const c=conta(i.conta);
+  return `<button class="it" data-item="${esc(i.id)}"><span class="dot" style="background:${esc(c?.cor||'#fff')};margin-top:7px"></span><span style="flex:1"><span class="t">${esc(i.titulo)}</span><br><span class="m"><span class="tag ${esc(i.status)}">${esc((STATUS.find(s=>s[0]===i.status)||[0,i.status])[1])}</span>${esc(TIPOS[i.tipo]||i.tipo)} · ${esc(c?.nome||'sem conta')} · ${esc(fmtD(i.data))}</span></span></button>`;
+}
+
+function vTime(){
+  return `<div class="top"><div><h1>Seu time</h1><p class="sub">Cada agente lê o cérebro da conta antes de trabalhar. Nada sai sem o seu sim.</p></div></div>
+  <section class="agents">${AGENTES.map(a=>`<a class="glass agent" href="#${a.id}" style="text-decoration:none"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">${ICON[a.id]}</svg></span><h3>${esc(a.nome)}</h3><p>${esc(a.papel)}</p><span class="muted">${S.itens.filter(i=>i.agente===a.id).length} entregas salvas</span></a>`).join('')}</section>`;
+}
+
+function agDraft(a){const d=S.drafts[a.id]||(S.drafts[a.id]={});if(!d.conta||(S.contas.length&&!conta(d.conta)))d.conta=S.conta!=='todas'?S.conta:(contasOrd()[0]?.id||'');a.campos.forEach(c=>{if(d[c.id]==null)d[c.id]=c.t==='sel'?c.op[0]:c.t==='month'?ymd(new Date()).slice(0,7):''});return d}
+function campo(a,c,d){
+  const id=`f-${a.id}-${c.id}`;
+  const inp=c.t==='area'?`<textarea id="${id}" data-f="${c.id}" placeholder="${esc(c.ph||'')}">${esc(d[c.id])}</textarea>`:
+    c.t==='sel'?`<select id="${id}" data-f="${c.id}">${c.op.map(o=>`<option ${d[c.id]===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`:
+    `<input id="${id}" data-f="${c.id}" type="${c.t==='month'?'month':'text'}" value="${esc(d[c.id])}" placeholder="${esc(c.ph||'')}">`;
+  return `<div><label for="${id}">${esc(c.label)}</label>${inp}</div>`;
+}
+function vAgente(a){
+  const d=agDraft(a),c=conta(d.conta);
+  return `<div class="top"><div><a href="#time" class="muted" style="color:var(--soft)">← Time</a><h1>${esc(a.nome)}</h1><p class="sub">${esc(a.papel)}</p></div></div>
+  ${S.contas.length?'':vazioContas()}
+  <div class="work">
+    <form class="glass panel form" id="agForm" data-ag="${a.id}">
+      <div><label for="f-${a.id}-conta">Para qual conta</label><select id="f-${a.id}-conta" data-f="conta">${contasOrd().map(x=>`<option value="${esc(x.id)}" ${d.conta===x.id?'selected':''}>${esc(x.nome)}</option>`).join('')}</select>
+      ${c?`<p class="muted" style="margin-top:6px">Cérebro da conta ${pct(c)}% preenchido${pct(c)<50?' · <a href="#cerebro" style="color:#fff">completar</a>':''}</p>`:''}</div>
+      ${a.campos.map(x=>campo(a,x,d)).join('')}
+      <div class="acts"><button class="solid" type="submit" id="runBtn" ${sample&&S.contas.length?'':'disabled'}>Rodar ${esc(a.nome)}</button><button type="button" class="ghost" id="stopBtn" hidden>Parar</button></div>
+      ${sample?'':`<p class="muted">${S.local?'Os agentes rodam quando o hub está aberto no claude.ai.':'Conectando ao Claude…'}</p>`}
+    </form>
+    <section class="out" id="out" aria-live="polite"></section>
+  </div>`;
+}
+function fillOut(a){
+  const o=S.outs[a.id],box=$('#out');if(!box)return;
+  if(!o){box.innerHTML=`<p class="muted">A entrega aparece aqui. Você pode salvar em Conteúdos, copiar ou mandar para outro agente continuar.</p>`;return}
+  if(o.running&&!o.text){box.innerHTML=`<div class="think"><i></i>Pensando… ${a.id==='planejador'?'(montar um mês leva um tempinho)':''}</div>`;return}
+  if(a.json&&Array.isArray(o.posts)){
+    box.innerHTML=`<h2 style="color:var(--paperInk)">${o.posts.length} posts para ${esc(conta(o.conta)?.nome||'')}</h2><div class="list" style="gap:6px">${o.posts.map(p=>`<div style="border-bottom:1px solid var(--paperLine);padding:8px 0"><b>${esc(fmtD(p.data))}</b> · ${esc(p.formato||'')} ${p.serie?'· '+esc(p.serie):''}<br>${esc(p.titulo)}<br><span class="muted">${esc(p.ideia||'')}</span></div>`).join('')}</div>
+    <div class="acts"><button class="solid" id="sendCal">Mandar para o calendário</button><button id="againBtn">Refazer</button></div>`;return;
+  }
+  box.innerHTML=`<pre id="outTxt"></pre>${o.err?`<p class="muted">${esc(o.err)}</p>`:''}${o.running?'':`<div class="acts">
+    <button class="solid" id="saveOut">Salvar em Conteúdos</button><button id="copyOut">Copiar</button>
+    <select id="sendTo" aria-label="Mandar para" style="width:auto"><option value="">Mandar para…</option>${AGENTES.filter(x=>x.id!==a.id&&!x.json).map(x=>`<option value="${x.id}">${esc(x.nome)}</option>`).join('')}</select>
+    <button id="againBtn" class="ghost">Refazer</button></div>`}`;
+  $('#outTxt').textContent=o.text||'';
+}
+function ctxConta(c){
+  const b=c?.cerebro||{};
+  const g=GAVETAS.filter(x=>String(b[x[0]]||'').trim()).map(x=>`## ${x[1]}\n${b[x[0]]}`).join('\n\n');
+  return `CONTA: ${c?.nome||'?'} (${c?.handle||'sem @'}) · ${TIPO_CONTA[c?.tipo]||''}\n\nCÉREBRO DA CONTA (tudo o que sabemos):\n${g||'(cérebro vazio: avise que a resposta será genérica e o que precisa ser preenchido)'}`;
+}
+function ultimaMet(id){return S.metricas.filter(m=>m.conta===id).sort((a,b)=>String(b.data).localeCompare(a.data))[0]}
+function numerosConta(c){const ms=S.metricas.filter(m=>m.conta===c?.id).sort((a,b)=>String(a.data).localeCompare(b.data)).slice(-8);return ms.length?`Números registrados no hub:\n${ms.map(m=>`- ${m.data}: ${m.seguidores??'?'} seguidores, ${m.views??'?'} views (30 dias)${m.melhor?', melhor: '+m.melhor:''}${m.obs?', '+m.obs:''}`).join('\n')}\n`:''}
+const ERR={not_granted:'Você não liberou o hub para usar o Claude. Recarregue para liberar.',rate_limited:'Muitos pedidos ou limite de uso atingido. Tente daqui a pouco.',refused:'O Claude não quis responder esse pedido. Mude o enunciado.',invalid_json:'A resposta veio fora do formato. Tente de novo.',prompt_too_large:'Texto grande demais. Cole menos material.',session_expired:'Entre de novo no claude.ai.'};
+async function runAgent(a){
+  const d=agDraft(a),c=conta(d.conta);if(!c){toast('Escolha uma conta');return}
+  const main=a.campos.find(x=>x.t==='area'&&!/esqueleto|foco/.test(x.id));
+  if(main&&!String(d[main.id]).trim()){toast('Preencha: '+main.label);return}
+  const prompt=`${ctxConta(c)}\n\n${REGRAS}\n\nTAREFA\n${a.tarefa(d,c)}`;
+  ctl?.abort();ctl=new AbortController();
+  S.outs[a.id]={running:true,text:'',conta:c.id};fillOut(a);
+  $('#runBtn')&&($('#runBtn').disabled=true);$('#stopBtn')&&($('#stopBtn').hidden=false);
+  try{
+    if(a.json){
+      const r=await sample.json(prompt,{signal:ctl.signal,cache:false});
+      const posts=(Array.isArray(r)?r:r?.posts||[]).filter(p=>p&&p.data).map(p=>({data:String(p.data).slice(0,10),titulo:String(p.titulo||'Post'),formato:String(p.formato||''),serie:String(p.serie||''),ideia:String(p.ideia||'')}));
+      S.outs[a.id]={posts,conta:c.id};
+    }else{
+      const r=await sample(prompt,{signal:ctl.signal,cache:false,onText:({text})=>{S.outs[a.id].text=text;const e=$('#outTxt');if(e)e.textContent=text;else if(route()===a.id)fillOut(a)}});
+      S.outs[a.id]={text:r.text,conta:c.id,err:r.truncated?'A resposta foi cortada no limite. Peça menos de uma vez.':''};
+    }
+  }catch(e){
+    S.outs[a.id]={text:e?.text||'',conta:c.id,err:e?.code==='cancelled'?'Parado.':(ERR[e?.code]||'Algo falhou no meio do caminho. Tente de novo.')};
+  }
+  if(route()===a.id){fillOut(a);const b=$('#runBtn');if(b)b.disabled=false;const s=$('#stopBtn');if(s)s.hidden=true}
+}
+
+function vCerebro(){
+  if(S.loaded&&!S.contas.length)return vazioContas();
+  const id=S.conta!=='todas'?S.conta:contasOrd()[0]?.id,c=conta(id);
+  if(!c)return `<div class="glass panel"><p class="sub">Carregando…</p></div>`;
+  const b=c.cerebro||{},p=pct(c),t=S.teach[c.id];
+  const dots=Array.from({length:90},(_,i)=>{const a=i*2.39996,r=Math.sqrt(i/90)*92;return `<circle cx="${(120+r*Math.cos(a)).toFixed(1)}" cy="${(110+r*Math.sin(a)*.82).toFixed(1)}" r="${i/90*100<p?1.9:1.1}" fill="#fff" opacity="${i/90*100<p?.95:.35}"/>`}).join('');
+  return `<div class="top">${contaChips()}</div>
+  <div class="brain">
+    <section class="glass orb"><svg viewBox="0 0 240 220" aria-hidden="true">${dots}<circle cx="120" cy="110" r="34" fill="${esc(c.cor)}"/><text x="120" y="118" text-anchor="middle" font-size="22" font-weight="600" fill="#14204f" font-family="Geist,system-ui">${esc(ini(c.nome))}</text></svg>
+      <h2>${esc(c.nome)}</h2><span class="muted">${esc(c.handle||'')}</span><b>${p}%</b><span class="muted">do que o time precisa saber</span>
+      <p class="sub" style="font-size:15px">Todo roteiro, revisão e plano dessa conta lê este cérebro primeiro.</p></section>
+    <section class="grid">
+      <div class="glass panel grid">
+        <h2>Ensinar o cérebro</h2>
+        <label for="teachTxt">Cole uma ficha, uma transcrição, um briefing ou anotações soltas. O Claude separa em gavetas e você aprova antes de entrar.</label>
+        <textarea id="teachTxt" placeholder="Ex.: a ficha do cliente, o resumo de uma reunião, o relatório do mês…">${esc(S.drafts['_teach_'+c.id]||'')}</textarea>
+        <div class="acts"><button class="solid" id="teachBtn" ${sample?'':'disabled'}>Separar nas gavetas</button>${sample?'':'<span class="muted">Disponível no claude.ai</span>'}</div>
+        ${t?.running?`<p class="muted">Lendo o material…</p>`:''}${t?.err?`<p class="note">${esc(t.err)}</p>`:''}
+        ${t?.res?`<div class="list">${Object.entries(t.res).map(([k,v])=>`<div class="it" style="cursor:default"><span style="flex:1"><span class="t">${esc((GAVETAS.find(g=>g[0]===k)||[k,k])[1])}</span><br><span class="m">${esc(v)}</span></span></div>`).join('')}</div><div class="acts"><button class="solid" id="teachOk">Adicionar às gavetas</button><button class="ghost" id="teachNo">Descartar</button></div>`:''}
+      </div>
+      <div class="drawers">${GAVETAS.map(([k,n,h])=>{const v=String(b[k]||'');return `<details class="dr" ${S.teach.open===k?'open':''} data-g="${k}"><summary><span class="ring ${v.trim().length>8?'on':''}"></span><span>${esc(n)}</span><small>${esc(v.split('\n')[0]||h)}</small></summary><div class="body"><label for="g-${k}" class="muted">${esc(h)}</label><textarea id="g-${k}" data-gaveta="${k}" data-c="${esc(c.id)}" rows="6">${esc(v)}</textarea></div></details>`}).join('')}</div>
+    </section>
+  </div>`;
+}
+async function teach(c){
+  const txt=$('#teachTxt').value.trim();if(!txt){toast('Cole algum material');return}
+  S.teach[c.id]={running:true};render();
+  const keys=GAVETAS.map(g=>`${g[0]} (${g[1]}: ${g[2]})`).join('\n');
+  try{
+    const r=await sample.json(`Você organiza o cérebro de uma conta de conteúdo (${c.nome}). Distribua o material abaixo nestas gavetas:\n${keys}\n\nResponda só com um objeto JSON cujas chaves são os ids das gavetas que o material cobre (negocio, publico, voz...). Cada valor é um texto curto em português, com tópicos separados por quebra de linha, só com o que o material diz. Não invente nada.\n\nMATERIAL:\n${txt.slice(0,60000)}`,{cache:false});
+    const res={};if(r&&typeof r==='object')for(const[k,v]of Object.entries(r))if(GAVETAS.some(g=>g[0]===k)&&String(v).trim())res[k]=String(v).trim();
+    S.teach[c.id]=Object.keys(res).length?{res}:{err:'Não encontrei nada para as gavetas nesse material.'};
+  }catch(e){S.teach[c.id]={err:ERR[e?.code]||'Não deu certo. Tente de novo.'}}
+  if(route()==='cerebro')render();
+}
+
+function vCal(){
+  const base=S.cal||(S.cal=hoje().slice(0,7));const[y,mo]=base.split('-').map(Number);
+  const first=new Date(y,mo-1,1),start=new Date(y,mo-1,1-((first.getDay()+6)%7));
+  const its=itensDa().filter(i=>i.data);const t=hoje();
+  const days=Array.from({length:42},(_,i)=>{const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i);return d});
+  const mn=first.toLocaleDateString('pt-BR',{month:'long'}),mesNome=mn[0].toUpperCase()+mn.slice(1)+' '+y;
+  const semData=itensDa().filter(i=>!i.data&&i.status!=='publicado').slice(0,12);
+  return `<div class="top">${contaChips()}</div>
+  <section class="glass panel grid">
+    <div class="top"><h1>${esc(mesNome)}</h1><div class="acts"><button id="calPrev" aria-label="Mês anterior">←</button><button id="calHoje">Hoje</button><button id="calNext" aria-label="Próximo mês">→</button><a href="#planejador"><button class="solid">Planejar o mês</button></a></div></div>
+    <p class="muted">Arraste um post para outro dia para mudar a data. Clique para abrir.</p>
+    <div class="cal">${['seg','ter','qua','qui','sex','sáb','dom'].map(d=>`<div class="wd">${d}</div>`).join('')}
+    ${days.map(d=>{const k=ymd(d),di=its.filter(i=>i.data===k);return `<div class="day ${d.getMonth()!==mo-1?'out':''} ${k===t?'today':''}" data-day="${k}"><span class="n">${d.getDate()}</span>${di.map(i=>`<button class="pc" draggable="true" data-item="${esc(i.id)}" title="${esc(i.titulo)}"><span class="dot" style="background:${esc(conta(i.conta)?.cor||'#888')}"></span><span>${esc(i.titulo)}</span></button>`).join('')}</div>`}).join('')}</div>
+  </section>
+  ${semData.length?`<section class="glass panel grid"><h2>Sem data</h2><p class="muted">Arraste para um dia do calendário.</p><div class="chips" style="flex-wrap:wrap">${semData.map(i=>`<button class="pc" style="width:auto" draggable="true" data-item="${esc(i.id)}"><span class="dot" style="background:${esc(conta(i.conta)?.cor||'#888')}"></span><span style="display:inline">${esc(i.titulo)}</span></button>`).join('')}</div></section>`:''}`;
+}
+function bindCal(){
+  document.querySelectorAll('.pc').forEach(p=>p.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',p.dataset.item)}));
+  document.querySelectorAll('.day').forEach(d=>{
+    d.addEventListener('dragover',e=>{e.preventDefault();d.classList.add('over')});
+    d.addEventListener('dragleave',()=>d.classList.remove('over'));
+    d.addEventListener('drop',e=>{e.preventDefault();d.classList.remove('over');const id=e.dataTransfer.getData('text/plain');const it=S.itens.find(i=>i.id===id);if(it&&it.data!==d.dataset.day){patch('itens',id,{data:d.dataset.day,atualizado:new Date().toISOString()});toast('Movido para '+fmtD(d.dataset.day))}});
+  });
+}
+
+function filtrados(){
+  const q=S.f.q.toLowerCase();
+  return itensDa().filter(i=>(!S.f.tipo||i.tipo===S.f.tipo)&&(!S.f.status||i.status===S.f.status)&&(!q||(i.titulo+' '+i.texto).toLowerCase().includes(q))).sort((a,b)=>String(b.atualizado||b.criado).localeCompare(a.atualizado||a.criado));
+}
+function vConteudos(){
+  const l=filtrados();
+  return `<div class="top">${contaChips()}</div>
+  <section class="glass panel grid">
+    <div class="top"><h1>Conteúdos</h1><button class="solid" id="newItem" ${S.contas.length?'':'disabled'}>Novo conteúdo</button></div>
+    <div class="row2">
+      <div><label for="fq">Buscar</label><input id="fq" type="search" value="${esc(S.f.q)}" placeholder="título ou texto"></div>
+      <div><label for="ft">Tipo</label><select id="ft"><option value="">Todos</option>${Object.entries(TIPOS).map(([k,v])=>`<option value="${k}" ${S.f.tipo===k?'selected':''}>${v}</option>`).join('')}</select></div>
+      <div><label for="fs">Etapa</label><select id="fs"><option value="">Todas</option>${STATUS.map(([k,v])=>`<option value="${k}" ${S.f.status===k?'selected':''}>${v}</option>`).join('')}</select></div>
+    </div>
+    <div class="list" id="itemList">${l.length?l.map(itemRow).join(''):`<p class="muted">Nada por aqui. Rode um agente e salve a entrega, ou crie um conteúdo à mão.</p>`}</div>
+  </section>`;
+}
+addEventListener('claude:export',e=>e.detail.setRows('#itemList',filtrados().map(i=>({Título:i.titulo,Conta:conta(i.conta)?.nome||'',Tipo:TIPOS[i.tipo]||i.tipo,Etapa:i.status,Data:i.data||'',Texto:i.texto}))));
+
+function openItem(id){
+  const i=S.itens.find(x=>x.id===id);if(!i)return;
+  const dr=$('#drawer');
+  dr.innerHTML=`<div class="top"><h2>Conteúdo</h2><button class="ghost" id="closeDr" aria-label="Fechar">Fechar</button></div>
+  <div><label for="i-tit">Título</label><input id="i-tit" value="${esc(i.titulo)}"></div>
+  <div class="row2">
+    <div><label for="i-conta">Conta</label><select id="i-conta">${contasOrd().map(c=>`<option value="${esc(c.id)}" ${i.conta===c.id?'selected':''}>${esc(c.nome)}</option>`).join('')}</select></div>
+    <div><label for="i-tipo">Tipo</label><select id="i-tipo">${Object.entries(TIPOS).map(([k,v])=>`<option value="${k}" ${i.tipo===k?'selected':''}>${v}</option>`).join('')}</select></div>
+    <div><label for="i-st">Etapa</label><select id="i-st">${STATUS.map(([k,v])=>`<option value="${k}" ${i.status===k?'selected':''}>${v}</option>`).join('')}</select></div>
+    <div><label for="i-data">Data</label><input id="i-data" type="date" value="${esc(i.data)}"></div>
+  </div>
+  <div><label for="i-txt">Texto</label><textarea id="i-txt">${esc(i.texto)}</textarea></div>
+  <div><label for="i-nota">Notas de aprovação</label><input id="i-nota" value="${esc(i.nota)}" placeholder="Ex.: trocar o gancho, Kau aprovou a campanha"></div>
+  <div class="acts"><button class="solid" id="saveItem" data-id="${esc(i.id)}">Salvar</button><button id="copyItem">Copiar texto</button>
+  <select id="itemTo" aria-label="Mandar para agente" style="width:auto"><option value="">Mandar para…</option>${AGENTES.filter(x=>!x.json).map(x=>`<option value="${x.id}">${esc(x.nome)}</option>`).join('')}</select></div>
+  <div class="confirm" id="delWrap"><button class="ghost" id="delItem">Excluir</button></div>
+  <p class="muted">${i.agente?'Feito por '+esc(AGENTES.find(a=>a.id===i.agente)?.nome||i.agente)+' · ':''}criado ${esc(new Date(i.criado).toLocaleString('pt-BR'))}</p>`;
+  dr.dataset.id=i.id;dr.classList.add('on');$('#scrim').classList.add('on');$('#i-tit').focus();
+}
+function closeDr(){$('#drawer').classList.remove('on');$('#scrim').classList.remove('on');if(pending)redraw()}
+
+function vNumeros(){
+  if(S.loaded&&!S.contas.length)return vazioContas();
+  const id=S.conta!=='todas'?S.conta:contasOrd()[0]?.id,c=conta(id);if(!c)return `<div class="glass panel"><p class="sub">Carregando…</p></div>`;
+  const ms=S.metricas.filter(m=>m.conta===c.id).sort((a,b)=>String(a.data).localeCompare(b.data));
+  const last=ms[ms.length-1],prev=ms[ms.length-2],max=Math.max(1,...ms.map(m=>+m.seguidores||0));
+  const d=S.drafts._met||{};
+  return `<div class="top">${contaChips()}</div>
+  <section class="glass panel grid">
+    <h1>${esc(c.nome)}: ${last?`${num(last.seguidores)} seguidores`:'sem números ainda'}</h1>
+    ${last?`<div class="grid g4"><div class="stat"><b>${num(last.seguidores)}</b><span>seguidores em ${esc(fmtD(last.data))}${prev&&last.seguidores!=null&&prev.seguidores!=null?` · ${last.seguidores-prev.seguidores>=0?'+':''}${num(last.seguidores-prev.seguidores)} desde ${esc(fmtD(prev.data))}`:''}</span></div><div class="stat"><b>${num(last.views)}</b><span>views nos últimos 30 dias</span></div><div class="stat"><b>${num(last.interacoes)}</b><span>interações</span></div><div class="stat"><b style="font-size:22px;line-height:1.2">${esc(last.melhor||'–')}</b><span>melhor post</span></div></div>
+    ${ms.length>1?`<div class="chart" aria-label="Seguidores ao longo do tempo">${ms.slice(-12).map(m=>`<div style="height:${Math.max(3,(+m.seguidores||0)/max*100)}%" title="${esc(m.data)}"><span>${esc(num(m.seguidores))}</span></div>`).join('')}</div>`:''}`:`<p class="sub">Registre os números a partir dos prints do Instagram. O Estrategista usa esse histórico.</p>`}
+    <div class="acts"><a href="#estrategista"><button id="askStrat">Pedir análise ao Estrategista</button></a></div>
+  </section>
+  <section class="glass panel grid">
+    <h2>Registrar números</h2>
+    ${canImg?`<div><label for="printIn">Solte um print do painel do Instagram e o Claude preenche para você</label><input id="printIn" type="file" accept="image/png,image/jpeg,image/webp"></div><p class="muted" id="printSt"></p>`:''}
+    <form id="metForm" class="row2">
+      <div><label for="m-data">Data</label><input id="m-data" type="date" value="${esc(d.data||hoje())}"></div>
+      <div><label for="m-seg">Seguidores</label><input id="m-seg" inputmode="numeric" value="${esc(d.seguidores??'')}"></div>
+      <div><label for="m-views">Views (30 dias)</label><input id="m-views" inputmode="numeric" value="${esc(d.views??'')}"></div>
+      <div><label for="m-int">Interações</label><input id="m-int" inputmode="numeric" value="${esc(d.interacoes??'')}"></div>
+      <div><label for="m-best">Melhor post</label><input id="m-best" value="${esc(d.melhor||'')}"></div>
+      <div><label for="m-obs">Observação</label><input id="m-obs" value="${esc(d.obs||'')}"></div>
+      <div style="align-self:end"><button class="solid" type="submit">Salvar números</button></div>
+    </form>
+    ${ms.length?`<div class="list">${[...ms].reverse().slice(0,10).map(m=>`<div class="it" style="cursor:default"><span style="flex:1"><span class="t">${esc(fmtD(m.data))} · ${esc(num(m.seguidores))} seguidores</span><br><span class="m">${esc(num(m.views))} views · ${esc(num(m.interacoes))} interações${m.melhor?' · '+esc(m.melhor):''}${m.obs?' · '+esc(m.obs):''}</span></span><button class="ghost" data-delmet="${esc(m.id)}" style="min-height:36px;padding:6px 12px">Apagar</button></div>`).join('')}</div>`:''}
+  </section>`;
+}
+const n0=v=>{const s=String(v??'').replace(/[^\d,.-]/g,'').replace(/\.(?=\d{3})/g,'').replace(',','.');return s===''?null:Math.round(Number(s))};
+
+function vContas(){
+  const d=S.drafts._nova||{};
+  return `<section class="glass panel grid"><h1>Contas</h1><p class="sub">Perfis pessoais, a empresa e os clientes. Cada conta tem seu cérebro, seus conteúdos e seus números.</p>
+  <div class="list">${contasOrd().map(c=>`<div class="it" style="cursor:default;align-items:center"><span class="av" style="background:${esc(c.cor)}">${esc(ini(c.nome))}</span><span style="flex:1"><span class="t">${esc(c.nome)}</span><br><span class="m">${esc(c.handle||'')} · ${esc(TIPO_CONTA[c.tipo]||'')} · cérebro ${pct(c)}% · ${S.itens.filter(i=>i.conta===c.id).length} conteúdos</span></span><span class="confirm" data-delwrap="${esc(c.id)}"><button class="ghost" data-delconta="${esc(c.id)}" style="min-height:36px;padding:6px 12px">Apagar</button></span></div>`).join('')||'<p class="muted">Nenhuma conta ainda.</p>'}</div></section>
+  <section class="glass panel grid"><h2>Nova conta</h2>
+  <form id="contaForm" class="row2">
+    <div><label for="c-nome">Nome</label><input id="c-nome" required value="${esc(d.nome||'')}" placeholder="Ex.: Não Bole"></div>
+    <div><label for="c-handle">@ do perfil</label><input id="c-handle" value="${esc(d.handle||'')}" placeholder="@perfil"></div>
+    <div><label for="c-tipo">Tipo</label><select id="c-tipo">${Object.entries(TIPO_CONTA).map(([k,v])=>`<option value="${k}" ${d.tipo===k?'selected':''}>${v}</option>`).join('')}</select></div>
+    <div><label for="c-cor">Cor</label><select id="c-cor">${CORES.map((c,i)=>`<option value="${c}" ${(d.cor||CORES[S.contas.length%CORES.length])===c?'selected':''}>${['rosa','lima','verde','lilás','amarelo','céu','pêssego'][i]}</option>`).join('')}</select></div>
+    <div style="align-self:end"><button class="solid" type="submit">Criar conta</button></div>
+  </form></section>`;
+}
+
+/* ---------- eventos ---------- */
+addEventListener('hashchange',()=>{closeDr();render();scrollTo(0,0)});
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('button,a,[data-item]');if(!t)return;
+  if(t.dataset.conta){S.conta=t.dataset.conta;prefs();render();return}
+  if(t.dataset.item){openItem(t.dataset.item);return}
+  if(t.dataset.goStatus){S.f.status=t.dataset.goStatus;location.hash='conteudos';return}
+  if(t.dataset.openConta){S.conta=t.dataset.openConta;prefs();location.hash='cerebro';return}
+  if(t.dataset.delmet){del('metricas',t.dataset.delmet);return}
+  if(t.dataset.delconta){const w=t.parentElement,id=t.dataset.delconta;w.innerHTML=`Apagar ${esc(conta(id)?.nome)}? Os conteúdos ficam guardados. <button class="solid" data-delok="${esc(id)}" style="min-height:36px;padding:6px 12px">Apagar</button><button class="ghost" data-delcancel style="min-height:36px;padding:6px 12px">Cancelar</button>`;return}
+  if(t.dataset.delok){if(S.conta===t.dataset.delok)S.conta='todas';del('contas',t.dataset.delok);toast('Conta apagada');return}
+  if('delcancel' in t.dataset){render();return}
+  const id=t.id;
+  if(id==='stopBtn'){ctl?.abort();return}
+  if(id==='againBtn'){const a=AGENTES.find(x=>x.id===route());if(a&&sample)runAgent(a);return}
+  if(id==='saveOut'||id==='copyOut'){
+    const a=AGENTES.find(x=>x.id===route()),o=S.outs[a.id];if(!o?.text)return;
+    if(id==='copyOut'){try{await navigator.clipboard.writeText(o.text);toast('Copiado')}catch(_){toast('Não consegui copiar')}return}
+    const d=agDraft(a),first=String(d[a.campos.find(x=>x.t==='area')?.id]||'').split('\n')[0].slice(0,70);
+    novoItem({conta:o.conta,tipo:a.saida[0],status:a.saida[1],agente:a.id,titulo:`${a.nome}: ${first||conta(o.conta)?.nome}`,texto:o.text});
+    toast('Salvo em Conteúdos');return;
+  }
+  if(id==='sendCal'){const o=S.outs.planejador;if(!o?.posts)return;for(const p of o.posts){novoItem({conta:o.conta,tipo:'post',status:'ideia',agente:'planejador',titulo:p.titulo,data:p.data,texto:`${p.formato}${p.serie?' · '+p.serie:''}\n\n${p.ideia}`})}S.outs.planejador=null;S.cal=o.posts[0]?.data?.slice(0,7)||S.cal;toast(o.posts.length+' posts no calendário');location.hash='calendario';return}
+  if(id==='teachBtn'){const c=conta(S.conta!=='todas'?S.conta:contasOrd()[0]?.id);if(c)teach(c);return}
+  if(id==='teachOk'||id==='teachNo'){
+    const c=conta(S.conta!=='todas'?S.conta:contasOrd()[0]?.id);if(!c)return;const res=S.teach[c.id]?.res;S.teach[c.id]=null;
+    if(id==='teachOk'&&res){const b=c.cerebro||{},up={};for(const[k,v]of Object.entries(res)){const cur=String(b[k]||'').trim();up[k]=cur?cur+'\n'+v:v}await patch('contas',c.id,{cerebro:up});delete S.drafts['_teach_'+c.id];prefs();toast('Cérebro atualizado')}
+    render();return;
+  }
+  if(id==='calPrev'||id==='calNext'){const[y,m]=S.cal.split('-').map(Number);const d=new Date(y,m-1+(id==='calNext'?1:-1),1);S.cal=ymd(d).slice(0,7);render();return}
+  if(id==='calHoje'){S.cal=hoje().slice(0,7);render();return}
+  if(id==='newItem'){const nid=novoItem({conta:S.conta!=='todas'?S.conta:contasOrd()[0]?.id,titulo:'Novo conteúdo'});if(!db)openItem(nid);else setTimeout(()=>openItem(nid),300);return}
+  if(id==='closeDr'){closeDr();return}
+  if(id==='saveItem'){const iid=t.dataset.id;await patch('itens',iid,{titulo:$('#i-tit').value.trim()||'Sem título',conta:$('#i-conta').value,tipo:$('#i-tipo').value,status:$('#i-st').value,data:$('#i-data').value,texto:$('#i-txt').value,nota:$('#i-nota').value,atualizado:new Date().toISOString()});toast('Salvo');closeDr();return}
+  if(id==='copyItem'){try{await navigator.clipboard.writeText($('#i-txt').value);toast('Copiado')}catch(_){toast('Não consegui copiar')}return}
+  if(id==='delItem'){$('#delWrap').innerHTML=`Excluir este conteúdo? <button class="solid" id="delOk">Excluir</button><button class="ghost" id="delNo">Cancelar</button>`;return}
+  if(id==='delOk'){del('itens',$('#drawer').dataset.id);closeDr();toast('Excluído');return}
+  if(id==='delNo'){$('#delWrap').innerHTML=`<button class="ghost" id="delItem">Excluir</button>`;return}
+  if(id==='askStrat'){const c=S.conta!=='todas'?S.conta:contasOrd()[0]?.id;const d=S.drafts.estrategista||(S.drafts.estrategista={});d.conta=c;return}
+});
+$('#scrim').addEventListener('click',closeDr);
+addEventListener('keydown',e=>{if(e.key==='Escape')closeDr()});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='sendTo'||t.id==='itemTo'){
+    const to=t.value;if(!to)return;const txt=t.id==='sendTo'?S.outs[route()]?.text:$('#i-txt').value;
+    const from=t.id==='sendTo'?S.outs[route()]?.conta:$('#i-conta').value;
+    const a=AGENTES.find(x=>x.id===to),d=S.drafts[to]||(S.drafts[to]={}),f=a.campos.find(x=>x.t==='area');
+    d[f.id]=txt||'';d.conta=from;prefs();closeDr();location.hash=to;return;
+  }
+  if(t.id==='ft'){S.f.tipo=t.value;render();return}
+  if(t.id==='fs'){S.f.status=t.value;render();return}
+  if(t.id==='printIn'&&t.files?.[0])lerPrint(t.files[0]);
+});
+const gTimers={};
+document.addEventListener('input',e=>{
+  const t=e.target;
+  const f=t.closest('#agForm');
+  if(f&&t.dataset.f){const a=AGENTES.find(x=>x.id===f.dataset.ag);agDraft(a)[t.dataset.f]=t.value;prefs();if(t.dataset.f==='conta')render();return}
+  if(t.id==='ideaTxt'){S.drafts._idea=t.value;prefs();return}
+  if(t.id==='ideaFmt'){S.drafts._fmt=t.value;prefs();return}
+  if(t.id==='ideaConta'){S.drafts._conta=t.value;prefs();return}
+  if(t.id==='teachTxt'){const c=S.conta!=='todas'?S.conta:contasOrd()[0]?.id;S.drafts['_teach_'+c]=t.value;prefs();return}
+  if(t.id==='fq'){S.f.q=t.value;const l=filtrados();$('#itemList').innerHTML=l.length?l.map(itemRow).join(''):'<p class="muted">Nada encontrado.</p>';return}
+  if(t.id?.startsWith('m-')){const d=S.drafts._met||(S.drafts._met={});d[{'m-data':'data','m-seg':'seguidores','m-views':'views','m-int':'interacoes','m-best':'melhor','m-obs':'obs'}[t.id]]=t.value;prefs();return}
+  if(t.id?.startsWith('c-')){const d=S.drafts._nova||(S.drafts._nova={});d[t.id.slice(2)]=t.value;prefs();return}
+  if(t.dataset.gaveta){const k=t.dataset.gaveta,c=t.dataset.c;S.teach.open=k;clearTimeout(gTimers[k]);gTimers[k]=setTimeout(()=>patch('contas',c,{cerebro:{[k]:t.value}}),900)}
+});
+document.addEventListener('toggle',e=>{if(e.target.matches?.('details.dr')&&e.target.open)S.teach.open=e.target.dataset.g},true);
+document.addEventListener('submit',e=>{
+  e.preventDefault();const f=e.target;
+  if(f.id==='agForm'){runAgent(AGENTES.find(x=>x.id===f.dataset.ag));return}
+  if(f.id==='ideaForm'){const txt=$('#ideaTxt').value.trim();if(!txt){toast('Escreva a ideia');return}const d=S.drafts.roteirista||(S.drafts.roteirista={});d.ideia=txt;d.formato=$('#ideaFmt').value;d.conta=$('#ideaConta').value;S.drafts._idea='';prefs();location.hash='roteirista';setTimeout(()=>{if(sample)runAgent(AGENTES[2])},50);return}
+  if(f.id==='metForm'){const c=S.conta!=='todas'?S.conta:contasOrd()[0]?.id;if(!c)return;put('metricas',uid(),{conta:c,data:$('#m-data').value||hoje(),seguidores:n0($('#m-seg').value),views:n0($('#m-views').value),interacoes:n0($('#m-int').value),melhor:$('#m-best').value.trim(),obs:$('#m-obs').value.trim(),criado:new Date().toISOString()});S.drafts._met={};prefs();toast('Números salvos');return}
+  if(f.id==='contaForm'){const nome=$('#c-nome').value.trim();if(!nome)return;const id=nome.toLowerCase().normalize('NFD').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'')+'-'+uid().slice(-4);put('contas',id,{nome,handle:$('#c-handle').value.trim(),tipo:$('#c-tipo').value,cor:$('#c-cor').value,ordem:S.contas.length,cerebro:{}});S.drafts._nova={};S.conta=id;prefs();toast('Conta criada. Agora ensine o cérebro.');location.hash='cerebro';return}
+});
+async function lerPrint(file){
+  const st=$('#printSt');st.textContent='Lendo o print…';
+  try{
+    const r=await sample.json('Esta imagem é um print do painel ou do perfil do Instagram. Leia os números e responda só um objeto JSON: {"seguidores":number|null,"views":number|null,"interacoes":number|null,"melhor":string|null,"periodo":string|null}. Use null para o que não aparece. Números sem pontos ou abreviações (721,2 mil = 721200).',{images:[file],cache:false});
+    const d=S.drafts._met||(S.drafts._met={});
+    if(r?.seguidores!=null)d.seguidores=r.seguidores;if(r?.views!=null)d.views=r.views;if(r?.interacoes!=null)d.interacoes=r.interacoes;if(r?.melhor)d.melhor=String(r.melhor);if(r?.periodo)d.obs=String(r.periodo);
+    prefs();render();const s2=$('#printSt');if(s2)s2.textContent='Preenchido a partir do print. Confira antes de salvar.';
+  }catch(e){st.textContent=ERR[e?.code]||'Não consegui ler esse print.'}
+}
+
+/* ---------- arranque ---------- */
+function start(saved){
+  if(saved&&typeof saved==='object'){if(saved.drafts)S.drafts={...S.drafts,...saved.drafts};if(saved.conta)S.conta=saved.conta;if(saved.cal)S.cal=saved.cal}
+  window.claude?.hot?.snapshot?.(()=>({drafts:S.drafts,conta:S.conta,cal:S.cal}));
+  render();
+  if(!window.claude?.use){goLocal();return}
+  const tm=setTimeout(()=>{if(!S.loaded)$('#mode').textContent='Os dados estão demorando para chegar…'},10000);
+  claude.use('db').then(d=>{
+    if(!d){clearTimeout(tm);goLocal();return}
+    db=d;const got={};
+    COLS.forEach(col=>db.collection(col).onSnapshot(s=>{
+      S[col]=s.docs.map(x=>({...x.data(),id:x.id}));
+      if(!s.metadata.fromCache){got[col]=1;if(COLS.every(c=>got[c])){S.loaded=true;clearTimeout(tm);$('#mode').textContent='Dados salvos no hub, para todo o time'}}
+      if(S.conta!=='todas'&&S.loaded&&!conta(S.conta))S.conta='todas';
+      redraw();
+    },err=>{clearTimeout(tm);$('#mode').textContent='Sem acesso aos dados agora'}));
+  }).catch(()=>{clearTimeout(tm);goLocal()});
+  claude.use('sample').then(async s=>{sample=s;if(s){try{canImg=!!(await s.limits()).images}catch(_){}}redraw()}).catch(()=>{});
+}
+function goLocal(){S.local=true;localLoad();S.loaded=true;$('#mode').textContent='Modo local: os dados ficam só neste navegador';redraw()}
+const h=window.claude?.hot;h?.ready?h.ready(start):start(h?.data??{});
+}
+</script>
+</body>
+</html>
